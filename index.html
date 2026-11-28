@@ -5443,6 +5443,18 @@ header .global-search-results { left: 0; right: 0; transform: none; width: auto;
 
 button[data-flash-label] { cursor: progress; }
 
+/* Navigation controls are links (open in new tab, copy link); keep their former button look. */
+.app-sidebar a.page-tab { text-decoration: none; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
+.side-sub a.page-tab { display: block; }
+a.info-card, a.info-action-card, a.framework-step, a.info-glance-tile { color: inherit; text-decoration: none; }
+a.info-card { display: block; font: inherit; text-align: left; white-space: normal; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.info-page a.info-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+.info-page a.info-card em { margin-top: auto; padding-top: 10px; }
+a.info-card:hover, a.info-card:focus-visible { border-color: rgba(112, 48, 160, .38); box-shadow: 0 16px 34px rgba(15, 23, 42, .10); }
+.framework-more a { font-weight: 700; color: #1f4e78; text-underline-offset: 2px; }
+
+@media (max-height: 500px) { header.app-header { position: static; } }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -5488,77 +5500,77 @@ button[data-flash-label] { cursor: progress; }
   <nav class="app-sidebar" id="appSidebarNav" aria-label="Main menu">
     <button type="button" class="app-nav-close" id="appNavClose" aria-label="Close menu">Close &times;</button>
     <div class="side-item side-single">
-      <button id="showInfoPage" class="page-tab active" type="button" aria-controls="infoPage" aria-current="page"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+      <a id="showInfoPage" class="page-tab active" href="#" aria-controls="infoPage" aria-current="page"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></a>
     </div>
     <div class="side-item" data-group="assess">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Assess</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Assess">
-        <button id="showViabilityPage" class="page-tab" type="button" aria-controls="viabilityPage">Viability assessment</button>
-        <button id="showAssessmentsPage" class="page-tab" type="button" aria-controls="assessmentsPage">Assessment hub</button>
-        <button id="showAssurancePage" class="page-tab" type="button" aria-controls="assurancePage">Data source assurance</button>
-        <button id="showOnboardingPage" class="page-tab" type="button" aria-controls="onboardingPage">Onboarding flow</button>
+        <a id="showViabilityPage" class="page-tab" href="#" aria-controls="viabilityPage">Viability assessment</a>
+        <a id="showAssessmentsPage" class="page-tab" href="#" aria-controls="assessmentsPage">Assessment hub</a>
+        <a id="showAssurancePage" class="page-tab" href="#" aria-controls="assurancePage">Data source assurance</a>
+        <a id="showOnboardingPage" class="page-tab" href="#" aria-controls="onboardingPage">Onboarding flow</a>
       </div>
     </div>
     <div class="side-item" data-group="patterns">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Patterns &amp; checks</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Patterns &amp; checks">
-        <button id="showLoggingPatternAdvisorPage" class="page-tab" type="button" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</button>
-        <button id="showPatternsPage" class="page-tab" type="button" aria-controls="patternsPage">Logging patterns</button>
-        <button id="showCataloguePage" class="page-tab" type="button" aria-controls="cataloguePage">Data source catalogue</button>
-        <button id="showHealthChecksPage" class="page-tab" type="button" aria-controls="healthChecksPage">Health checks</button>
+        <a id="showLoggingPatternAdvisorPage" class="page-tab" href="#" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</a>
+        <a id="showPatternsPage" class="page-tab" href="#" aria-controls="patternsPage">Logging patterns</a>
+        <a id="showCataloguePage" class="page-tab" href="#" aria-controls="cataloguePage">Data source catalogue</a>
+        <a id="showHealthChecksPage" class="page-tab" href="#" aria-controls="healthChecksPage">Health checks</a>
       </div>
     </div>
     <div class="side-item" data-group="calculators">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Calculators</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Calculators">
-        <button id="showSizingPage" class="page-tab" type="button" aria-controls="sizingCalculatorPage">Index sizing</button>
-        <button id="showS3CalcPage" class="page-tab" type="button" aria-controls="s3CalcPage">S3 &amp; Federated Search cost</button>
+        <a id="showSizingPage" class="page-tab" href="#" aria-controls="sizingCalculatorPage">Index sizing</a>
+        <a id="showS3CalcPage" class="page-tab" href="#" aria-controls="s3CalcPage">S3 &amp; Federated Search cost</a>
       </div>
     </div>
     <div class="side-item" data-group="taxonomies">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Taxonomies</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Taxonomies">
-        <button id="showTaxonomyPage" class="page-tab" type="button" aria-controls="taxonomyPage">Onboard taxonomy</button>
-        <button id="showObjectTaxonomyPage" class="page-tab" type="button" aria-controls="objectTaxonomyPage">Splunk object taxonomy</button>
+        <a id="showTaxonomyPage" class="page-tab" href="#" aria-controls="taxonomyPage">Onboard taxonomy</a>
+        <a id="showObjectTaxonomyPage" class="page-tab" href="#" aria-controls="objectTaxonomyPage">Splunk object taxonomy</a>
       </div>
     </div>
     <div class="side-item" data-group="coverage">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Coverage &amp; metrics</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Coverage &amp; metrics">
-        <button id="showInputCoveragePage" class="page-tab" type="button" aria-controls="inputCoveragePage">Input coverage</button>
-        <button id="showMetricsPage" class="page-tab" type="button" aria-controls="metricsPage">SOC metrics</button>
+        <a id="showInputCoveragePage" class="page-tab" href="#" aria-controls="inputCoveragePage">Input coverage</a>
+        <a id="showMetricsPage" class="page-tab" href="#" aria-controls="metricsPage">SOC metrics</a>
       </div>
     </div>
     <div class="side-item" data-group="splunkref">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Splunk reference</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Splunk reference">
-        <button id="showConfigFileReferencesPage" class="page-tab" type="button" aria-controls="configFileReferences">Configuration files</button>
-        <button id="showDataPipelinePage" class="page-tab" type="button" aria-controls="dataPipelinePage">Data pipeline</button>
-        <button id="showNetworkReferencePage" class="page-tab" type="button" aria-controls="networkReferenceSection">Splunk ports &amp; flows</button>
-        <button id="showPortsMatrixPage" class="page-tab" type="button" aria-controls="portsMatrixPage">Component ports matrix</button>
-        <button id="showRolesPage" class="page-tab" type="button" aria-controls="rolesSection">Roles &amp; capabilities</button>
-        <button id="showSplunkApiPage" class="page-tab" type="button" aria-controls="splunkApiPage">REST API</button>
-        <button id="showSplunkBinPage" class="page-tab" type="button" aria-controls="splunkBinSection">CLI commands</button>
-        <button id="showSplunkTimezonePage" class="page-tab" type="button" aria-controls="splunkTimezoneSection">Time zones</button>
+        <a id="showConfigFileReferencesPage" class="page-tab" href="#" aria-controls="configFileReferences">Configuration files</a>
+        <a id="showDataPipelinePage" class="page-tab" href="#" aria-controls="dataPipelinePage">Data pipeline</a>
+        <a id="showNetworkReferencePage" class="page-tab" href="#" aria-controls="networkReferenceSection">Splunk ports &amp; flows</a>
+        <a id="showPortsMatrixPage" class="page-tab" href="#" aria-controls="portsMatrixPage">Component ports matrix</a>
+        <a id="showRolesPage" class="page-tab" href="#" aria-controls="rolesSection">Roles &amp; capabilities</a>
+        <a id="showSplunkApiPage" class="page-tab" href="#" aria-controls="splunkApiPage">REST API</a>
+        <a id="showSplunkBinPage" class="page-tab" href="#" aria-controls="splunkBinSection">CLI commands</a>
+        <a id="showSplunkTimezonePage" class="page-tab" href="#" aria-controls="splunkTimezoneSection">Time zones</a>
       </div>
     </div>
     <div class="side-item" data-group="framework">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Framework &amp; methods</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
       <div class="side-sub" role="group" aria-label="Framework &amp; methods">
-        <button id="showReferenceArticlesPage" class="page-tab" type="button" aria-controls="referencePage">Reference articles</button>
-        <button id="showCmeiPage" class="page-tab" type="button" aria-controls="cmeiPage">Monitoring effectiveness framework</button>
-        <button id="showFrameworkOverviewPage" class="page-tab" type="button" aria-controls="frameworkOverview">Framework overview</button>
-        <button id="showAssessmentMethodsPage" class="page-tab" type="button" aria-controls="assessmentMethods">Assessment methodologies</button>
-        <button id="showLogAssessmentLifecyclePage" class="page-tab" type="button" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</button>
-        <button id="showConceptDefinitionsPage" class="page-tab" type="button" aria-controls="conceptDefinitions">Concepts &amp; definitions</button>
-        <button id="showNamingConventionPage" class="page-tab" type="button" aria-controls="namingConventionSection">Naming convention</button>
-        <button id="showStandardsReferencesPage" class="page-tab" type="button" aria-controls="standardsReferences">Standards &amp; references</button>
-        <button id="showPromptLibraryPage" class="page-tab" type="button" aria-controls="promptLibraryPage">Prompt library</button>
-        <button id="showQuestionsPage" class="page-tab" type="button" aria-controls="questionsSection">CISA logging questions</button>
+        <a id="showReferenceArticlesPage" class="page-tab" href="#" aria-controls="referencePage">Reference articles</a>
+        <a id="showCmeiPage" class="page-tab" href="#" aria-controls="cmeiPage">Monitoring effectiveness framework</a>
+        <a id="showFrameworkOverviewPage" class="page-tab" href="#" aria-controls="frameworkOverview">Framework overview</a>
+        <a id="showAssessmentMethodsPage" class="page-tab" href="#" aria-controls="assessmentMethods">Assessment methodologies</a>
+        <a id="showLogAssessmentLifecyclePage" class="page-tab" href="#" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</a>
+        <a id="showConceptDefinitionsPage" class="page-tab" href="#" aria-controls="conceptDefinitions">Concepts &amp; definitions</a>
+        <a id="showNamingConventionPage" class="page-tab" href="#" aria-controls="namingConventionSection">Naming convention</a>
+        <a id="showStandardsReferencesPage" class="page-tab" href="#" aria-controls="standardsReferences">Standards &amp; references</a>
+        <a id="showPromptLibraryPage" class="page-tab" href="#" aria-controls="promptLibraryPage">Prompt library</a>
+        <a id="showQuestionsPage" class="page-tab" href="#" aria-controls="questionsSection">CISA logging questions</a>
       </div>
     </div>
     <div class="side-item side-single">
-      <button id="showExternalToolsPage" class="page-tab" type="button" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+      <a id="showExternalToolsPage" class="page-tab" href="#" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></a>
     </div>
   </nav>
   <div class="app-content">
@@ -5587,36 +5599,36 @@ button[data-flash-label] { cursor: progress; }
 
     <h3 class="info-section-title">What LATCH covers</h3>
     <div class="info-grid" aria-label="LATCH capability summary">
-      <button type="button" class="info-card" data-info-page="refLoggingPatternAdvisor"><strong>Logging</strong><span>Select the right onboarding pattern, transport method, parsing path and ingestion architecture.</span><em>Open logging pattern advisor &rarr;</em></button>
-      <button type="button" class="info-card" data-info-page="assurance"><strong>Assurance</strong><span>Score viability, supportability, operational readiness, engineering complexity and implementation effort.</span><em>Open assurance model &rarr;</em></button>
-      <button type="button" class="info-card" data-info-page="taxonomy"><strong>Taxonomy</strong><span>Keep data sources, patterns, owners, indexes, sourcetypes and controls consistently classified.</span><em>Open taxonomy explorer &rarr;</em></button>
-      <button type="button" class="info-card" data-info-page="health"><strong>Checks Hub</strong><span>Reuse health checks for freshness, parsing, timestamp quality, volume, host coverage and platform resilience.</span><em>Open health checks &rarr;</em></button>
+      <a href="#" class="info-card" data-info-page="refLoggingPatternAdvisor"><strong>Logging</strong><span>Select the right onboarding pattern, transport method, parsing path and ingestion architecture.</span><em>Open logging pattern advisor &rarr;</em></a>
+      <a href="#" class="info-card" data-info-page="assurance"><strong>Assurance</strong><span>Score viability, supportability, operational readiness, engineering complexity and implementation effort.</span><em>Open assurance model &rarr;</em></a>
+      <a href="#" class="info-card" data-info-page="taxonomy"><strong>Taxonomy</strong><span>Keep data sources, patterns, owners, indexes, sourcetypes and controls consistently classified.</span><em>Open taxonomy explorer &rarr;</em></a>
+      <a href="#" class="info-card" data-info-page="health"><strong>Checks Hub</strong><span>Reuse health checks for freshness, parsing, timestamp quality, volume, host coverage and platform resilience.</span><em>Open health checks &rarr;</em></a>
     </div>
 
     <h3 class="info-section-title">Start here</h3>
     <ol class="info-workflow" aria-label="Recommended onboarding workflow">
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="viability"><strong>Assess viability</strong><span>Answer the calculator questions and review the calculated decision, blockers and radar.</span></button></li>
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="viability" data-info-focus=".calc-nested-complexity-section"><strong>Review complexity</strong><span>Confirm transport, parsing, volume, analytics and engineering complexity before design.</span></button></li>
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="patterns"><strong>Select pattern</strong><span>Choose the governed logging pattern and required firewall, auth and platform prerequisites.</span></button></li>
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="health"><strong>Confirm checks</strong><span>Map health checks for collection, freshness, parsing, timestamp quality and resilience.</span></button></li>
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="catalogue"><strong>Catalogue source</strong><span>Align the source family, owner, index, sourcetype, expected events and security use cases.</span></button></li>
-      <li class="info-workflow-step"><button type="button" class="info-workflow-link" data-info-page="onboarding"><strong>Move to design</strong><span>Proceed only when decision, ownership, supportability and implementation path are clear.</span></button></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="viability"><strong>Assess viability</strong><span>Answer the calculator questions and review the calculated decision, blockers and radar.</span></a></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="viability" data-info-focus=".calc-nested-complexity-section"><strong>Review complexity</strong><span>Confirm transport, parsing, volume, analytics and engineering complexity before design.</span></a></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="patterns"><strong>Select pattern</strong><span>Choose the governed logging pattern and required firewall, auth and platform prerequisites.</span></a></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="health"><strong>Confirm checks</strong><span>Map health checks for collection, freshness, parsing, timestamp quality and resilience.</span></a></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="catalogue"><strong>Catalogue source</strong><span>Align the source family, owner, index, sourcetype, expected events and security use cases.</span></a></li>
+      <li class="info-workflow-step"><a href="#" class="info-workflow-link" data-info-page="onboarding"><strong>Move to design</strong><span>Proceed only when decision, ownership, supportability and implementation path are clear.</span></a></li>
     </ol>
 
     <h3 class="info-section-title">Quick actions</h3>
     <div class="info-action-grid" aria-label="Quick actions">
-      <button type="button" class="info-action-card" data-info-page="onboarding"><strong>See the full onboarding flow</strong><span>Walk the end-to-end path from viability through go-live and the 90-day value review.</span><em>Open onboarding flow →</em></button>
-      <button type="button" class="info-action-card" data-info-page="viability"><strong>Assess a new data source</strong><span>Open the viability assessment and question-based calculator.</span><em>Open viability assessment →</em></button>
-      <button type="button" class="info-action-card" data-info-page="patterns"><strong>Choose a logging pattern</strong><span>Review governed collection patterns and prerequisites.</span><em>Open logging patterns →</em></button>
-      <button type="button" class="info-action-card" data-info-page="catalogue"><strong>Review known source families</strong><span>Inspect priority, expected events, use cases and example technologies.</span><em>Open data source catalogue →</em></button>
-      <button type="button" class="info-action-card" data-info-page="health"><strong>Check onboarding quality</strong><span>Use reusable health checks for assurance and operational monitoring.</span><em>Open health checks →</em></button>
-      <button type="button" class="info-action-card" data-info-page="assurance"><strong>Review assurance model</strong><span>View assurance evidence, data source health and roll-up views.</span><em>Open assurance model →</em></button>
-      <button type="button" class="info-action-card" data-info-page="taxonomy"><strong>Explore taxonomy</strong><span>Navigate governed entities, relationships and current entries.</span><em>Open taxonomy explorer →</em></button>
-      <button type="button" class="info-action-card" data-info-page="onboarding" data-info-focus="#objTracker"><strong>Track your sources</strong><span>Mark where each log source or detection is on its journey, its state and checklist progress.</span><em>Open the journey tracker →</em></button>
-      <button type="button" class="info-action-card" data-info-page="refLogAssessmentLifecycle"><strong>Follow the assessment lifecycle</strong><span>See how one raw log sample feeds every assessment domain and the decisions after it.</span><em>Open log assessment lifecycle →</em></button>
-      <button type="button" class="info-action-card" data-info-page="sizing"><strong>Size an index</strong><span>Estimate daily ingest, compression and retention storage for a deployment.</span><em>Open sizing calculator →</em></button>
-      <button type="button" class="info-action-card" data-info-page="s3calc"><strong>Estimate S3 storage cost</strong><span>Model Ingest Processor, S3 storage classes and lifecycle cost for archived data.</span><em>Open S3 cost calculator →</em></button>
-      <button type="button" class="info-action-card" data-info-page="refConfigFileReferences"><strong>Look up Splunk configuration</strong><span>Check a .conf setting, its stanza and default, or work out which value wins.</span><em>Open configuration file reference →</em></button>
+      <a href="#" class="info-action-card" data-info-page="onboarding"><strong>See the full onboarding flow</strong><span>Walk the end-to-end path from viability through go-live and the 90-day value review.</span><em>Open onboarding flow →</em></a>
+      <a href="#" class="info-action-card" data-info-page="viability"><strong>Assess a new data source</strong><span>Open the viability assessment and question-based calculator.</span><em>Open viability assessment →</em></a>
+      <a href="#" class="info-action-card" data-info-page="patterns"><strong>Choose a logging pattern</strong><span>Review governed collection patterns and prerequisites.</span><em>Open logging patterns →</em></a>
+      <a href="#" class="info-action-card" data-info-page="catalogue"><strong>Review known source families</strong><span>Inspect priority, expected events, use cases and example technologies.</span><em>Open data source catalogue →</em></a>
+      <a href="#" class="info-action-card" data-info-page="health"><strong>Check onboarding quality</strong><span>Use reusable health checks for assurance and operational monitoring.</span><em>Open health checks →</em></a>
+      <a href="#" class="info-action-card" data-info-page="assurance"><strong>Review assurance model</strong><span>View assurance evidence, data source health and roll-up views.</span><em>Open assurance model →</em></a>
+      <a href="#" class="info-action-card" data-info-page="taxonomy"><strong>Explore taxonomy</strong><span>Navigate governed entities, relationships and current entries.</span><em>Open taxonomy explorer →</em></a>
+      <a href="#" class="info-action-card" data-info-page="onboarding" data-info-focus="#objTracker"><strong>Track your sources</strong><span>Mark where each log source or detection is on its journey, its state and checklist progress.</span><em>Open the journey tracker →</em></a>
+      <a href="#" class="info-action-card" data-info-page="refLogAssessmentLifecycle"><strong>Follow the assessment lifecycle</strong><span>See how one raw log sample feeds every assessment domain and the decisions after it.</span><em>Open log assessment lifecycle →</em></a>
+      <a href="#" class="info-action-card" data-info-page="sizing"><strong>Size an index</strong><span>Estimate daily ingest, compression and retention storage for a deployment.</span><em>Open sizing calculator →</em></a>
+      <a href="#" class="info-action-card" data-info-page="s3calc"><strong>Estimate S3 storage cost</strong><span>Model Ingest Processor, S3 storage classes and lifecycle cost for archived data.</span><em>Open S3 cost calculator →</em></a>
+      <a href="#" class="info-action-card" data-info-page="refConfigFileReferences"><strong>Look up Splunk configuration</strong><span>Check a .conf setting, its stanza and default, or work out which value wins.</span><em>Open configuration file reference →</em></a>
     </div>
 
     <h3 class="info-section-title">What LATCH produces</h3>
@@ -11993,14 +12005,14 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
         </div>
       </div>
       <div class="framework-flow">
-        <button type="button" class="framework-step" data-info-page="taxonomy"><b>1</b><strong>Taxonomy</strong><span>Describe the system, ownership, collection design, event structure, use and lifecycle.</span><em>Onboard taxonomy&nbsp;&rarr;</em></button>
-        <button type="button" class="framework-step" data-info-page="viability"><b>2</b><strong>Viability</strong><span>Decide whether onboarding is feasible, supportable and proportionate.</span><em>Viability assessment&nbsp;&rarr;</em></button>
-        <button type="button" class="framework-step" data-info-page="patterns"><b>3</b><strong>Pattern &amp; topology</strong><span>Select an approved reference pattern and record the actual implemented path.</span><em>Logging patterns&nbsp;&rarr;</em></button>
-        <button type="button" class="framework-step" data-info-page="assessments" data-info-focus="[data-quality-assessment=&quot;timestamp&quot;]"><b>4</b><strong>Data quality</strong><span>Assess timestamps, log format, schema, fields, timeliness and consistency.</span><em>Timestamp &amp; format quality&nbsp;&rarr;</em></button>
-        <button type="button" class="framework-step" data-info-page="assessments" data-info-focus="[data-icd-assessment=&quot;open&quot;]"><b>5</b><strong>Cyber value</strong><span>Measure novelty, pivots, semantics, coverage and value relative to volume.</span><em>Context, noise &amp; value scores&nbsp;&rarr;</em></button>
-        <button type="button" class="framework-step" data-info-page="assurance"><b>6</b><strong>Assurance</strong><span>Validate health, coverage, ownership, evidence and ongoing operational fitness.</span><em>Data source assurance&nbsp;&rarr;</em></button>
+        <a href="#" class="framework-step" data-info-page="taxonomy"><b>1</b><strong>Taxonomy</strong><span>Describe the system, ownership, collection design, event structure, use and lifecycle.</span><em>Onboard taxonomy&nbsp;&rarr;</em></a>
+        <a href="#" class="framework-step" data-info-page="viability"><b>2</b><strong>Viability</strong><span>Decide whether onboarding is feasible, supportable and proportionate.</span><em>Viability assessment&nbsp;&rarr;</em></a>
+        <a href="#" class="framework-step" data-info-page="patterns"><b>3</b><strong>Pattern &amp; topology</strong><span>Select an approved reference pattern and record the actual implemented path.</span><em>Logging patterns&nbsp;&rarr;</em></a>
+        <a href="#" class="framework-step" data-info-page="assessments" data-info-focus="[data-quality-assessment=&quot;timestamp&quot;]"><b>4</b><strong>Data quality</strong><span>Assess timestamps, log format, schema, fields, timeliness and consistency.</span><em>Timestamp &amp; format quality&nbsp;&rarr;</em></a>
+        <a href="#" class="framework-step" data-info-page="assessments" data-info-focus="[data-icd-assessment=&quot;open&quot;]"><b>5</b><strong>Cyber value</strong><span>Measure novelty, pivots, semantics, coverage and value relative to volume.</span><em>Context, noise &amp; value scores&nbsp;&rarr;</em></a>
+        <a href="#" class="framework-step" data-info-page="assurance"><b>6</b><strong>Assurance</strong><span>Validate health, coverage, ownership, evidence and ongoing operational fitness.</span><em>Data source assurance&nbsp;&rarr;</em></a>
       </div>
-      <p class="framework-more">Read more: <button type="button" data-info-page="refConceptDefinitions">Concepts &amp; definitions</button> · <button type="button" data-info-page="refAssessmentMethods">Assessment methodologies</button> · <button type="button" data-info-page="refStandardsReferences">Standards &amp; references</button></p>
+      <p class="framework-more">Read more: <a href="#" data-info-page="refConceptDefinitions">Concepts &amp; definitions</a> · <a href="#" data-info-page="refAssessmentMethods">Assessment methodologies</a> · <a href="#" data-info-page="refStandardsReferences">Standards &amp; references</a></p>
     </section>
 <section id="conceptDefinitions" class="page-view reference-page" aria-labelledby="showConceptDefinitionsPage" hidden>
       <div class="patterns-hero">
@@ -29218,6 +29230,84 @@ function runFirstShowRenders(page) {
   delete FIRST_SHOW_RENDERS[page];
   renders.forEach(render => render());
 }
+// The address each page lives at; menu links, Home cards and breadcrumbs use it as their href.
+function pageHashFor(selected) {
+  return selected === "info"
+    ? "#info"
+    : selected === "onboarding"
+      ? "#onboarding-flow"
+    : selected === "assessments"
+      ? "#assessments"
+      : selected === "sizing"
+        ? "#sizing-calculator"
+      : selected === "s3calc"
+        ? "#s3-calculator"
+      : selected === "reference"
+        ? "#reference"
+      : selected === "refFrameworkOverview"
+        ? "#framework-overview"
+      : selected === "refConceptDefinitions"
+        ? "#concept-definitions"
+      : selected === "refAssessmentMethods"
+        ? "#assessment-methodologies"
+      : selected === "refStandardsReferences"
+        ? "#standards-references"
+      : selected === "refConfigFileReferences"
+        ? "#config-file-reference"
+      : selected === "dataPipeline"
+        ? "#data-pipeline"
+      : selected === "refNetworkReference"
+        ? "#network-reference"
+      : selected === "refRoles"
+        ? "#roles"
+      : selected === "refSplunkBin"
+        ? "#splunk-bin"
+      : selected === "refSplunkTimezone"
+        ? "#splunk-timezone"
+      : selected === "refLogAssessmentLifecycle"
+        ? "#log-assessment-lifecycle"
+      : selected === "refQuestions"
+        ? "#questions"
+      : selected === "refNamingConvention"
+        ? "#naming-convention"
+      : selected === "prompts"
+        ? "#prompt-library"
+      : selected === "cmei"
+        ? "#framework"
+      : selected === "assurance"
+        ? "#assurance-model"
+      : selected === "viability"
+        ? "#viability-assessment"
+        : selected === "catalogue"
+          ? "#data-source-catalogue"
+          : selected === "patterns"
+            ? "#logging-patterns"
+            : selected === "refLoggingPatternAdvisor"
+              ? "#logging-pattern-advisor"
+            : selected === "health"
+              ? "#health-checks"
+              : selected === "portsMatrix"
+                ? "#ports-matrix"
+              : selected === "externalTools"
+                ? "#my-tools"
+              : selected === "splunkApi"
+                ? "#splunk-api"
+                : selected === "objectTaxonomy"
+                  ? "#object-taxonomy"
+                : selected === "sotSunburst"
+                  ? "#object-taxonomy-sunburst"
+                : selected === "taxSunburst"
+                  ? "#taxonomy-sunburst"
+                : selected === "inputCoverage"
+                  ? "#input-coverage"
+                : selected === "metrics"
+                  ? "#metrics"
+                  : "#taxonomy";
+}
+// A plain left click is handled in-page; modified clicks (new tab/window) are left to the browser.
+function isPlainClick(event) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
 function setActivePage(pageName, updateHash = true) {
   const selected = ["info", "onboarding", "taxonomy", "taxSunburst", "objectTaxonomy", "sotSunburst", "assessments", "sizing", "s3calc", "reference", "refFrameworkOverview", "refConceptDefinitions", "refAssessmentMethods", "refStandardsReferences", "refConfigFileReferences", "dataPipeline", "refNetworkReference", "refRoles", "refSplunkBin", "refSplunkTimezone", "refLogAssessmentLifecycle", "refQuestions", "refNamingConvention", "prompts", "cmei", "assurance", "viability", "catalogue", "patterns", "refLoggingPatternAdvisor", "health", "portsMatrix", "externalTools", "splunkApi", "inputCoverage", "metrics"].includes(pageName) ? pageName : "info";
   // Moving to another page adds a history entry, so Back returns to the page before; staying on
@@ -29253,77 +29343,7 @@ const navSelected = SIDEBAR_NAV_ALIAS[selected] || selected;
     else setActiveNetRefView("ports");
   }
   if (updateHash && history.replaceState) {
-    const hash = selected === "info"
-      ? "#info"
-      : selected === "onboarding"
-        ? "#onboarding-flow"
-      : selected === "assessments"
-        ? "#assessments"
-        : selected === "sizing"
-          ? "#sizing-calculator"
-        : selected === "s3calc"
-          ? "#s3-calculator"
-        : selected === "reference"
-          ? "#reference"
-        : selected === "refFrameworkOverview"
-          ? "#framework-overview"
-        : selected === "refConceptDefinitions"
-          ? "#concept-definitions"
-        : selected === "refAssessmentMethods"
-          ? "#assessment-methodologies"
-        : selected === "refStandardsReferences"
-          ? "#standards-references"
-        : selected === "refConfigFileReferences"
-          ? "#config-file-reference"
-        : selected === "dataPipeline"
-          ? "#data-pipeline"
-        : selected === "refNetworkReference"
-          ? "#network-reference"
-        : selected === "refRoles"
-          ? "#roles"
-        : selected === "refSplunkBin"
-          ? "#splunk-bin"
-        : selected === "refSplunkTimezone"
-          ? "#splunk-timezone"
-        : selected === "refLogAssessmentLifecycle"
-          ? "#log-assessment-lifecycle"
-        : selected === "refQuestions"
-          ? "#questions"
-        : selected === "refNamingConvention"
-          ? "#naming-convention"
-        : selected === "prompts"
-          ? "#prompt-library"
-        : selected === "cmei"
-          ? "#framework"
-        : selected === "assurance"
-          ? "#assurance-model"
-        : selected === "viability"
-          ? "#viability-assessment"
-          : selected === "catalogue"
-            ? "#data-source-catalogue"
-            : selected === "patterns"
-              ? "#logging-patterns"
-              : selected === "refLoggingPatternAdvisor"
-                ? "#logging-pattern-advisor"
-              : selected === "health"
-                ? "#health-checks"
-                : selected === "portsMatrix"
-                  ? "#ports-matrix"
-                : selected === "externalTools"
-                  ? "#my-tools"
-                : selected === "splunkApi"
-                  ? "#splunk-api"
-                  : selected === "objectTaxonomy"
-                    ? "#object-taxonomy"
-                  : selected === "sotSunburst"
-                    ? "#object-taxonomy-sunburst"
-                  : selected === "taxSunburst"
-                    ? "#taxonomy-sunburst"
-                  : selected === "inputCoverage"
-                    ? "#input-coverage"
-                  : selected === "metrics"
-                    ? "#metrics"
-                    : "#taxonomy";
+    const hash = pageHashFor(selected);
     if (changedPage && location.hash !== hash) history.pushState(null, "", hash);
     else history.replaceState(null, "", hash);
     if (selected === "portsMatrix") updatePortsMatrixHash();
@@ -43704,7 +43724,14 @@ function focusActivePageHeading() {
   heading.focus({ preventScroll: true });
 }
 Object.entries(pageTabs).forEach(([name, tab]) => {
-  if (tab) tab.addEventListener("click", () => { setActivePage(name); focusActivePageHeading(); });
+  if (!tab) return;
+  tab.setAttribute("href", pageHashFor(name));
+  tab.addEventListener("click", event => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    setActivePage(name);
+    focusActivePageHeading();
+  });
 });
 // Taxonomy view tabs that live on another page (Sunburst <-> Tree/Table/Relationships).
 document.addEventListener("click", event => {
@@ -43780,14 +43807,17 @@ function renderBreadcrumb() {
   nav.innerHTML = crumbs.map((c, i) => {
     const isLast = i === crumbs.length - 1;
     const sep = i > 0 ? '<span class="sep">&rsaquo;</span>' : "";
-    if (!isLast && c.go) return `${sep}<a href="#" class="crumb" data-breadcrumb-go="${escapeHtml(c.go)}">${escapeHtml(c.label)}</a>`;
+    if (!isLast && c.go) return `${sep}<a href="${escapeHtml(pageHashFor(c.go))}" class="crumb" data-breadcrumb-go="${escapeHtml(c.go)}">${escapeHtml(c.label)}</a>`;
     return `${sep}<span class="crumb${isLast ? " current" : ""}">${escapeHtml(c.label)}</span>`;
   }).join("");
 }
 document.getElementById("appBreadcrumb")?.addEventListener("click", event => {
   const target = event.target.closest("[data-breadcrumb-go]");
-  if (!target) return;
+  if (!target || !isPlainClick(event)) return;
   event.preventDefault();
+  // "Reference articles" while an article is open goes back to the article list; the page key is
+  // unchanged, so setActivePage alone would re-open the article named in the address.
+  if (target.dataset.breadcrumbGo === "reference" && currentActivePageKey === "reference") { showReferenceIndex(); return; }
   setActivePage(target.dataset.breadcrumbGo);
 });
 
@@ -43853,7 +43883,8 @@ document.addEventListener("keydown", event => {
 window.matchMedia("(min-width: 901px)").addEventListener?.("change", e => { if (e.matches) setMobileNavOpen(false); });
 if (appSidebarNav) {
   appSidebarNav.querySelectorAll(".page-tab").forEach(tab => {
-    tab.addEventListener("click", () => {
+    tab.addEventListener("click", event => {
+      if (!isPlainClick(event)) return;
       const wasOpen = appSidebarNav.classList.contains("mobile-open");
       setMobileNavOpen(false);
       if (wasOpen) focusActivePageHeading();
@@ -48929,7 +48960,10 @@ msPermissionDetailModal.addEventListener("click", event => { if (event.target ==
 document.addEventListener("keydown", event => { if (event.key === "Escape" && msPermissionDetailModal.classList.contains("open")) closeMsPermissionDetail(); });
 
 document.querySelectorAll("[data-info-page]").forEach(button => {
-  button.addEventListener("click", () => {
+  if (button.tagName === "A") button.setAttribute("href", pageHashFor(button.dataset.infoPage || "info"));
+  button.addEventListener("click", event => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
     setActivePage(button.dataset.infoPage || "info");
     // Optionally land on one part of the page: open the details (or the journey tracker) it is
     // in, then bring it into view.
@@ -55818,11 +55852,17 @@ function gsUpdateActiveClass() {
 // Sticky header: its live height feeds --app-header-h, which every element that sticks to the
 // page (sidebar, detail panels, table headers) and in-page scrolling offsets by.
 const appHeaderEl = document.querySelector("header.app-header");
-function appHeaderHeight() { return appHeaderEl ? appHeaderEl.getBoundingClientRect().height : 0; }
+// On short screens (landscape phones, high zoom) the header scrolls with the page instead, so it
+// cannot take a quarter or more of the height; nothing is then offset for it.
+function appHeaderHeight() {
+  if (!appHeaderEl || getComputedStyle(appHeaderEl).position !== "sticky") return 0;
+  return appHeaderEl.getBoundingClientRect().height;
+}
 if (appHeaderEl) {
   const syncHeaderHeight = () => document.documentElement.style.setProperty("--app-header-h", `${Math.round(appHeaderHeight())}px`);
   syncHeaderHeight();
   new ResizeObserver(syncHeaderHeight).observe(appHeaderEl);
+  window.addEventListener("resize", syncHeaderHeight);
 }
 // Phones and tablets: the search field opens from a button in the header row.
 const appSearchToggle = document.getElementById("appSearchToggle");
@@ -56248,8 +56288,12 @@ function renderInfoPage() {
     [document.querySelectorAll('article.eccs-reference[id$="ReferenceView"]').length, "reference articles", "reference"],
     [journey ? journey.items.length : 0, journey ? `onboarding steps (${journey.items.filter(i => i.type === "stage").length} stages, ${journey.items.filter(i => i.type === "gate").length} gates)` : "onboarding steps", "onboarding"],
   ].filter(([n]) => n > 0);
-  glance.innerHTML = tiles.map(([n, label, page]) => `<button type="button" class="info-glance-tile" data-glance-page="${page}"><b>${n.toLocaleString("en")}</b><span>${escapeHtml(label)}</span></button>`).join("");
-  glance.querySelectorAll("[data-glance-page]").forEach(tile => tile.addEventListener("click", () => setActivePage(tile.dataset.glancePage)));
+  glance.innerHTML = tiles.map(([n, label, page]) => `<a class="info-glance-tile" href="${pageHashFor(page)}" data-glance-page="${page}"><b>${n.toLocaleString("en")}</b><span>${escapeHtml(label)}</span></a>`).join("");
+  glance.querySelectorAll("[data-glance-page]").forEach(tile => tile.addEventListener("click", event => {
+    if (!isPlainClick(event)) return;
+    event.preventDefault();
+    setActivePage(tile.dataset.glancePage);
+  }));
 }
 renderInfoPage();
 
