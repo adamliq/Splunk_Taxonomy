@@ -42283,7 +42283,7 @@ function renderHealthCheckTable() {
     healthTableBody.innerHTML = visibleHealthCheckRows.map(row => {
       const cells = healthCheckTableColumns.map(column => {
         if (column === "Test ID") {
-          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Show details and SPL for ${escapeHtml(row[column])}">${escapeHtml(row[column])}</button><button class="row-view-spl" type="button" data-health-panel="${escapeHtml(row[column])}" aria-label="View SPL for ${escapeHtml(row[column])}">View SPL</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
+          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Show details and SPL for ${escapeHtml(row[column])}">${escapeHtml(row[column])}</button><button class="row-view-spl" type="button" data-health-panel="${escapeHtml(row[column])}" aria-label="${String(row["SPL Query / Definition"] || "").trim() ? "View SPL" : "Details"} for ${escapeHtml(row[column])}">${String(row["SPL Query / Definition"] || "").trim() ? "View SPL" : "Details"}</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
         }
         if (column === "Priority") return `<td>${priorityBadge(row[column])}</td>`;
         if (column === "Automation") return `<td>${automationBadge(row[column])}</td>`;
@@ -49079,6 +49079,7 @@ document.getElementById("resetHealthTable").addEventListener("click", () => {
   healthSubcategoryFilter.value = "";
   healthPriorityFilter.value = "";
   renderHealthCheckTable();
+  if (/^#health-checks\?/.test(location.hash)) history.replaceState(null, "", "#health-checks");
 });
 document.getElementById("exportHealthTable").addEventListener("click", exportVisibleHealthChecks);
 
@@ -49358,6 +49359,8 @@ socMetricsPivotColsSelect.addEventListener("change", renderSocMetricsPivot);
 // filters and scroll position stay put. The taxonomy explorer is a link inside the panel.
 const healthPanel = document.getElementById("healthCheckPanel");
 let healthPanelReturnFocus = null;
+let healthPanelOpenedAt = 0;
+let healthPanelDownOnBackdrop = false;
 function healthPanelField(label, value, opts = {}) {
   if (value === undefined || value === null || String(value).trim() === "") return "";
   const body = opts.code
@@ -49390,7 +49393,7 @@ function openHealthCheckPanel(testId, trigger) {
       <button type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row["Test ID"])}" class="row-copy-link side-panel-link-btn">Copy link</button>
       <button type="button" data-open-in-taxonomy="${escapeHtml(row["Test ID"])}">Open in taxonomy explorer &rsaquo;</button>
     </div>`;
-  if (!healthPanel.open) healthPanel.showModal();
+  if (!healthPanel.open) { healthPanel.showModal(); healthPanelOpenedAt = performance.now(); }
   healthPanel.querySelector(".side-panel-copy, .side-panel-close")?.focus();
 }
 function closeHealthCheckPanel() {
@@ -49399,14 +49402,31 @@ function closeHealthCheckPanel() {
 healthPanel?.addEventListener("close", () => {
   if (healthPanelReturnFocus && document.contains(healthPanelReturnFocus)) healthPanelReturnFocus.focus();
 });
+healthPanel?.addEventListener("pointerdown", event => { healthPanelDownOnBackdrop = event.target === healthPanel; });
 healthPanel?.addEventListener("click", event => {
-  if (event.target === healthPanel) { closeHealthCheckPanel(); return; } // backdrop
+  // Backdrop: only a single click that both started and ended there, and not the second half of
+  // the double-click (or double-tap) that opened the panel.
+  if (event.target === healthPanel) {
+    if (healthPanelDownOnBackdrop && event.detail <= 1 && performance.now() - healthPanelOpenedAt > 400) closeHealthCheckPanel();
+    return;
+  }
   if (event.target.closest("#healthPanelClose")) { closeHealthCheckPanel(); return; }
   const copy = event.target.closest("[data-copy-spl]");
   if (copy) {
-    const text = healthPanel.querySelector(".side-panel-code-block")?.textContent || "";
-    const done = () => { copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy SPL"; }, 1400); };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+    const pre = healthPanel.querySelector(".side-panel-code-block");
+    const text = pre?.textContent || "";
+    const failed = () => {
+      if (pre) {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      flashButton(copy, "Copy failed \u2013 text selected", 2800);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => flashButton(copy, "Copied"), failed);
+    else failed();
     return;
   }
   const tax = event.target.closest("[data-open-in-taxonomy]");
