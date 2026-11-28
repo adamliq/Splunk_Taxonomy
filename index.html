@@ -5441,6 +5441,8 @@ header .global-search-results { left: 0; right: 0; transform: none; width: auto;
 .s3c-bar { top: var(--app-header-h); }
 .bin-table-wrap .eccs-matrix th { top: var(--app-header-h); }
 
+button[data-flash-label] { cursor: progress; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -5453,6 +5455,7 @@ header .global-search-results { left: 0; right: 0; transform: none; width: auto;
 </head>
 <body>
 <a href="#appBreadcrumb" class="skip-link" id="skipToContent">Skip to content</a>
+<div id="appStatus" class="visually-hidden" role="status" aria-live="polite"></div>
 <noscript><div style="padding:16px;background:#fff3cd;color:#664d03;text-align:center;font-family:system-ui,sans-serif">This interactive site requires JavaScript to display the taxonomy, advisor, tables and exports.</div></noscript>
 <header class="app-header">
   <div class="wrap app-header-row">
@@ -21903,8 +21906,7 @@ function exportAdvisorChecklist(event) {
     downloadAdvisorFile(checklistMarkdown(currentAdvisorPattern, groups, state, progress), `${stem}.md`, "text/markdown");
   }
   if (event && event.currentTarget) {
-    event.currentTarget.textContent = "Exported";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export checklist"; }, 1400);
+    flashButton(event.currentTarget, "Exported", 1400);
   }
 }
 
@@ -22475,8 +22477,7 @@ function exportAdvisorFinalPattern(event) {
   } else {
     downloadAdvisorFile(advisorFinalPatternMarkdown(result), `${stem}.md`, "text/markdown");
   }
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export final result"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 function viewRecommendedPattern() {
@@ -22495,8 +22496,7 @@ async function copyAdvisorSummary(event) {
   const summary = `${currentAdvisorPattern.id} — ${currentAdvisorPattern.name}\nCategory: ${currentAdvisorPattern.category}\nSource mechanism: ${currentAdvisorPattern.mechanism}\nCollection / execution tier: ${currentAdvisorPattern.tier}\nTransport: ${currentAdvisorPattern.transport}\nDestination: ${currentAdvisorPattern.destination}\nRequired app / TA: ${currentAdvisorPattern.app}\nHealth profile: ${currentAdvisorPattern.health}${runtimeText}${companionText}${overlayText}${networkText}${technicalText}`;
   try {
     await navigator.clipboard.writeText(summary);
-    event.currentTarget.textContent = "Copied";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Copy recommendation"; }, 1400);
+    flashButton(event.currentTarget, "Copied", 1400);
   } catch {
     event.currentTarget.textContent = "Copy unavailable";
   }
@@ -26716,8 +26716,7 @@ function exportVisibleAssurance(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 function addAssuranceFilterOptions(select, values) {
@@ -27314,8 +27313,7 @@ function exportCatalogueEventRequirements(event) {
   const levelLabel = requiredOnly ? "Required" : "RequiredRecommended";
   const token = cleanCatalogueFileToken(`${scopeLabel}-${levelLabel}`);
   if (!rows.length) {
-    event.currentTarget.textContent = "No event rows";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export event requirements"; }, 1600);
+    flashButton(event.currentTarget, "No event rows", 1600);
     return;
   }
   if (format === "json") {
@@ -27338,8 +27336,7 @@ function exportCatalogueEventRequirements(event) {
       .map(row => row.map(csvValue).join(","));
     downloadCatalogueExport(`SIEM-Event-Requirements-${grouped ? "Grouped" : "Flat"}-${token}.csv`, "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
   }
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export event requirements"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 function exportVisibleSourceCatalogue(event) {
@@ -27366,8 +27363,7 @@ function exportVisibleSourceCatalogue(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 addAssuranceFilterOptions(catalogueCategoryFilter, sourceCatalogueRecords.map(record => record.category));
@@ -27839,8 +27835,7 @@ function exportVisibleViability(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 function addViabilityFilterOptions(select, values) {
   [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b)).forEach(value => {
@@ -29186,8 +29181,7 @@ function exportViabilityCalculator(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export this assessment (CSV)"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 let currentActivePageKey = "info";
@@ -32704,8 +32698,7 @@ function exportVisibleSplunkPorts(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 function questionsSearchText(row) {
@@ -32751,8 +32744,7 @@ function exportVisibleQuestions(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 const portsMatrixPatternEdges = {
@@ -41137,8 +41129,7 @@ function initPortsMatrixPatternHighlighter() {
     link.click();
     link.remove();
     URL.revokeObjectURL(link.href);
-    event.currentTarget.textContent = "Exported";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+    flashButton(event.currentTarget, "Exported", 1400);
   }
 
   // Firewall change-request export. A selected pattern/topology exports exactly its own edges
@@ -41295,8 +41286,7 @@ function exportVisibleNetworkFlows(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 
@@ -41353,8 +41343,7 @@ function exportVisibleRoles(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 // Role comparison: a straight set comparison of each role's assigned capabilities in
@@ -42336,6 +42325,29 @@ function openHealthCheckInTaxonomy(testId) {
   setTimeout(() => document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" }), 0);
 }
 
+// Short confirmation on a button ("Exported", "Copied"...). Captures the button and its current
+// label up front -- event.currentTarget is null once the click handler returns -- restores that
+// label afterwards, announces the message to screen readers, and marks the button busy so a
+// double-click cannot run the action twice (see the capture-phase guard below).
+function flashButton(button, message, ms = 1400) {
+  if (!button) return;
+  if (button.dataset.flashLabel === undefined) button.dataset.flashLabel = button.textContent;
+  clearTimeout(button._flashTimer);
+  button.textContent = message;
+  button.setAttribute("aria-disabled", "true");
+  const status = document.getElementById("appStatus");
+  if (status) { status.textContent = ""; requestAnimationFrame(() => { status.textContent = message; }); }
+  button._flashTimer = setTimeout(() => {
+    button.textContent = button.dataset.flashLabel;
+    delete button.dataset.flashLabel;
+    button.removeAttribute("aria-disabled");
+  }, ms);
+}
+document.addEventListener("click", event => {
+  const busy = event.target.closest?.("button[data-flash-label]");
+  if (busy) { event.preventDefault(); event.stopPropagation(); }
+}, true);
+
 function exportVisibleHealthChecks(event) {
   const lines = [
     healthCheckTableColumns.map(csvValue).join(","),
@@ -42349,8 +42361,7 @@ function exportVisibleHealthChecks(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 function openLoggingPatternInTaxonomy(patternId) {
@@ -42445,8 +42456,7 @@ function exportVisibleTaxonomy(event) {
   URL.revokeObjectURL(link.href);
   if (event && event.currentTarget) {
     const countText = `${taxonomyRows.length} exported`;
-    event.currentTarget.textContent = countText;
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export TAX records"; }, 1600);
+    flashButton(event.currentTarget, countText, 1600);
   }
 }
 
@@ -42463,8 +42473,7 @@ function exportVisibleLoggingPatterns(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 
@@ -42752,8 +42761,7 @@ function initPortsFlowSchemaView() {
       link.click();
       link.remove();
       URL.revokeObjectURL(link.href);
-      event.currentTarget.textContent = "Exported";
-      setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+      flashButton(event.currentTarget, "Exported", 1400);
     });
   }
 
@@ -46178,9 +46186,7 @@ function exportInputCoverageCsv(event) {
   link.remove();
   URL.revokeObjectURL(link.href);
   if (event && event.currentTarget) {
-    const original = event.currentTarget.textContent;
-    event.currentTarget.textContent = "Exported";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = original; }, 1400);
+    flashButton(event.currentTarget, "Exported", 1400);
   }
 }
 
@@ -46440,9 +46446,7 @@ function exportAwsInputCoverageCsv(event) {
   link.remove();
   URL.revokeObjectURL(link.href);
   if (event && event.currentTarget) {
-    const original = event.currentTarget.textContent;
-    event.currentTarget.textContent = "Exported";
-    setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = original; }, 1400);
+    flashButton(event.currentTarget, "Exported", 1400);
   }
 }
 
@@ -49234,8 +49238,7 @@ function exportVisibleSocMetrics(event) {
   link.click();
   link.remove();
   URL.revokeObjectURL(link.href);
-  event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export visible CSV"; }, 1400);
+  flashButton(event.currentTarget, "Exported", 1400);
 }
 
 populateSocMetricsSimpleFilter(socMetricsFamilyFilter, "Top-Level Capability Family", "All capability families");
