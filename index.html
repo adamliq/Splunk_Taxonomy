@@ -5313,6 +5313,12 @@ a:not([class]):hover { color: #1e3a8a; }
 .role-view-btn:hover:not(.active) { background: none; color: var(--text); }
 .role-view-btn.active { background: none; border-color: transparent; border-bottom-color: var(--primary); color: var(--primary); }
 
+/* Skip link: first Tab stop, visible only when focused. */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: #fff; color: var(--primary); font-weight: 800; text-decoration: none; box-shadow: var(--shadow); }
+.skip-link:focus { top: 12px; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-view h2[tabindex="-1"]:focus { outline: none; }
+.page-view h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -5324,6 +5330,7 @@ a:not([class]):hover { color: #1e3a8a; }
   </style>
 </head>
 <body>
+<a href="#appBreadcrumb" class="skip-link" id="skipToContent">Skip to content</a>
 <noscript><div style="padding:16px;background:#fff3cd;color:#664d03;text-align:center;font-family:system-ui,sans-serif">This interactive site requires JavaScript to display the taxonomy, advisor, tables and exports.</div></noscript>
 <header class="app-header">
   <div class="wrap app-header-row">
@@ -5353,63 +5360,79 @@ a:not([class]):hover { color: #1e3a8a; }
 </div>
 <div class="app-nav-backdrop" id="appNavBackdrop" hidden></div>
 <main class="app-shell">
-  <nav class="app-sidebar" id="appSidebarNav" aria-label="Splunk taxonomy pages">
+  <nav class="app-sidebar" id="appSidebarNav" aria-label="Main menu">
+    <div class="side-item side-single">
+      <button id="showInfoPage" class="page-tab active" type="button" aria-controls="infoPage" aria-current="page"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+    </div>
+    <div class="side-item" data-group="assess">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Assess</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Assess">
+        <button id="showViabilityPage" class="page-tab" type="button" aria-controls="viabilityPage">Viability assessment</button>
+        <button id="showAssessmentsPage" class="page-tab" type="button" aria-controls="assessmentsPage">Assessment hub</button>
+        <button id="showAssurancePage" class="page-tab" type="button" aria-controls="assurancePage">Data source assurance</button>
+        <button id="showOnboardingPage" class="page-tab" type="button" aria-controls="onboardingPage">Onboarding flow</button>
+      </div>
+    </div>
+    <div class="side-item" data-group="patterns">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Patterns &amp; checks</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Patterns &amp; checks">
+        <button id="showLoggingPatternAdvisorPage" class="page-tab" type="button" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</button>
+        <button id="showPatternsPage" class="page-tab" type="button" aria-controls="patternsPage">Logging patterns</button>
+        <button id="showCataloguePage" class="page-tab" type="button" aria-controls="cataloguePage">Data source catalogue</button>
+        <button id="showHealthChecksPage" class="page-tab" type="button" aria-controls="healthChecksPage">Health checks</button>
+      </div>
+    </div>
     <div class="side-item" data-group="calculators">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Calculators</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Calculators pages">
-        <button id="showS3CalcPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="s3CalcPage">S3 cost calculator</button>
-        <button id="showSizingPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="sizingCalculatorPage">Sizing calculator</button>
+      <div class="side-sub" role="group" aria-label="Calculators">
+        <button id="showSizingPage" class="page-tab" type="button" aria-controls="sizingCalculatorPage">Index sizing</button>
+        <button id="showS3CalcPage" class="page-tab" type="button" aria-controls="s3CalcPage">S3 &amp; Federated Search cost</button>
       </div>
     </div>
-    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Companion tools">
-      <button id="showExternalToolsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+    <div class="side-item" data-group="taxonomies">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Taxonomies</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Taxonomies">
+        <button id="showTaxonomyPage" class="page-tab" type="button" aria-controls="taxonomyPage">Onboard taxonomy</button>
+        <button id="showObjectTaxonomyPage" class="page-tab" type="button" aria-controls="objectTaxonomyPage">Splunk object taxonomy</button>
+      </div>
     </div>
     <div class="side-item" data-group="coverage">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Coverage &amp; Metrics</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Coverage &amp; Metrics pages">
-        <button id="showInputCoveragePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="inputCoveragePage">Input coverage</button>
-        <button id="showMetricsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="metricsPage">Metrics</button>
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Coverage &amp; metrics</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Coverage &amp; metrics">
+        <button id="showInputCoveragePage" class="page-tab" type="button" aria-controls="inputCoveragePage">Input coverage</button>
+        <button id="showMetricsPage" class="page-tab" type="button" aria-controls="metricsPage">SOC metrics</button>
       </div>
     </div>
-    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Home">
-      <button id="showInfoPage" class="page-tab active" type="button" role="tab" aria-selected="true" aria-controls="infoPage"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
-    </div>
-    <div class="side-item" data-group="onboarding">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Onboarding</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Onboarding pages">
-        <button id="showAssessmentsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="assessmentsPage">Assessments</button>
-        <button id="showTaxonomyPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="taxonomyPage">Onboard taxonomy</button>
-        <button id="showTaxSunburstPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="taxSunburstPage">Onboard taxonomy sunburst</button>
-        <button id="showOnboardingPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="onboardingPage">Onboarding flow</button>
-        <button id="showObjectTaxonomyPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="objectTaxonomyPage">Splunk object taxonomy</button>
-        <button id="showSotSunburstPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="sotSunburstPage">Splunk object taxonomy sunburst</button>
+    <div class="side-item" data-group="splunkref">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Splunk reference</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Splunk reference">
+        <button id="showConfigFileReferencesPage" class="page-tab" type="button" aria-controls="configFileReferences">Configuration files</button>
+        <button id="showDataPipelinePage" class="page-tab" type="button" aria-controls="dataPipelinePage">Data pipeline</button>
+        <button id="showNetworkReferencePage" class="page-tab" type="button" aria-controls="networkReferenceSection">Splunk ports &amp; flows</button>
+        <button id="showPortsMatrixPage" class="page-tab" type="button" aria-controls="portsMatrixPage">Component ports matrix</button>
+        <button id="showRolesPage" class="page-tab" type="button" aria-controls="rolesSection">Roles &amp; capabilities</button>
+        <button id="showSplunkApiPage" class="page-tab" type="button" aria-controls="splunkApiPage">REST API</button>
+        <button id="showSplunkBinPage" class="page-tab" type="button" aria-controls="splunkBinSection">CLI commands</button>
+        <button id="showSplunkTimezonePage" class="page-tab" type="button" aria-controls="splunkTimezoneSection">Time zones</button>
       </div>
     </div>
-    <div class="side-item" data-group="reference">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Reference</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Reference pages">
-        <button id="showAssessmentMethodsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="assessmentMethods">Assessment methodologies</button>
-        <button id="showConceptDefinitionsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="conceptDefinitions">Concepts &amp; definitions</button>
-        <button id="showConfigFileReferencesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="configFileReferences">Configuration file reference</button>
-        <button id="showDataPipelinePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="dataPipelinePage">Data pipeline</button>
-        <button id="showCataloguePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="cataloguePage">Data source catalogue</button>
-        <button id="showCmeiPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="cmeiPage">Framework</button>
-        <button id="showFrameworkOverviewPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="frameworkOverview">Framework overview</button>
-        <button id="showHealthChecksPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="healthChecksPage">Health checks table</button>
-        <button id="showLogAssessmentLifecyclePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</button>
-        <button id="showLoggingPatternAdvisorPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</button>
-        <button id="showPatternsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="patternsPage">Logging patterns table</button>
-        <button id="showNamingConventionPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="namingConventionSection">Naming convention</button>
-        <button id="showNetworkReferencePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="networkReferenceSection">Network reference</button>
-        <button id="showPortsMatrixPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="portsMatrixPage">Ports matrix</button>
-        <button id="showPromptLibraryPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="promptLibraryPage">Prompt library</button>
-        <button id="showQuestionsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="questionsSection">Questions</button>
-        <button id="showRolesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="rolesSection">Roles</button>
-        <button id="showSplunkApiPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkApiPage">Splunk API</button>
-        <button id="showSplunkBinPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkBinSection">Splunk bin</button>
-        <button id="showSplunkTimezonePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkTimezoneSection">Splunk timezone</button>
-        <button id="showStandardsReferencesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="standardsReferences">Standards &amp; references</button>
+    <div class="side-item" data-group="framework">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Framework &amp; methods</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Framework &amp; methods">
+        <button id="showReferenceArticlesPage" class="page-tab" type="button" aria-controls="referencePage">Reference articles</button>
+        <button id="showCmeiPage" class="page-tab" type="button" aria-controls="cmeiPage">Monitoring effectiveness framework</button>
+        <button id="showFrameworkOverviewPage" class="page-tab" type="button" aria-controls="frameworkOverview">Framework overview</button>
+        <button id="showAssessmentMethodsPage" class="page-tab" type="button" aria-controls="assessmentMethods">Assessment methodologies</button>
+        <button id="showLogAssessmentLifecyclePage" class="page-tab" type="button" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</button>
+        <button id="showConceptDefinitionsPage" class="page-tab" type="button" aria-controls="conceptDefinitions">Concepts &amp; definitions</button>
+        <button id="showNamingConventionPage" class="page-tab" type="button" aria-controls="namingConventionSection">Naming convention</button>
+        <button id="showStandardsReferencesPage" class="page-tab" type="button" aria-controls="standardsReferences">Standards &amp; references</button>
+        <button id="showPromptLibraryPage" class="page-tab" type="button" aria-controls="promptLibraryPage">Prompt library</button>
+        <button id="showQuestionsPage" class="page-tab" type="button" aria-controls="questionsSection">CISA logging questions</button>
       </div>
+    </div>
+    <div class="side-item side-single">
+      <button id="showExternalToolsPage" class="page-tab" type="button" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
     </div>
   </nav>
   <div class="app-content">
@@ -5417,7 +5440,7 @@ a:not([class]):hover { color: #1e3a8a; }
   <div class="print-header" id="printHeader" aria-hidden="true"></div>
   <nav class="app-breadcrumb" id="appBreadcrumb" aria-label="Breadcrumb"></nav>
 
-  <section id="infoPage" class="page-view info-page" role="tabpanel" aria-labelledby="showInfoPage">
+  <section id="infoPage" class="page-view info-page" aria-labelledby="showInfoPage">
     <div class="info-hero">
       <div class="info-hero-layout">
         <div>
@@ -5488,7 +5511,7 @@ a:not([class]):hover { color: #1e3a8a; }
   </section>
 
 
-  <section id="onboardingPage" class="page-view" role="tabpanel" aria-labelledby="showOnboardingPage" hidden>
+  <section id="onboardingPage" class="page-view" aria-labelledby="showOnboardingPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Log onboarding lifecycle</div>
       <h2>Onboarding flow, end to end</h2>
@@ -6034,7 +6057,7 @@ a:not([class]):hover { color: #1e3a8a; }
   </section>
 
 
-  <section id="referencePage" class="page-view reference-page" role="tabpanel" aria-label="Detailed reference" hidden>
+  <section id="referencePage" class="page-view reference-page" aria-label="Detailed reference" hidden>
     <div id="referenceIndexView">
     <div class="reference-hero">
       <div class="eyebrow">Framework reference</div>
@@ -11774,7 +11797,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </section>
     </article>
   </section>
-<section id="dataPipelinePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showDataPipelinePage" hidden>
+<section id="dataPipelinePage" class="page-view reference-page" aria-labelledby="showDataPipelinePage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Splunk platform</div>
@@ -11835,7 +11858,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
         </table>
       </div>
     </section>
-<section id="frameworkOverview" class="page-view reference-page" role="tabpanel" aria-labelledby="showFrameworkOverviewPage" hidden>
+<section id="frameworkOverview" class="page-view reference-page" aria-labelledby="showFrameworkOverviewPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · How the framework fits together</div>
@@ -11853,7 +11876,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <p class="framework-more">Read more: <button type="button" data-info-page="refConceptDefinitions">Concepts &amp; definitions</button> · <button type="button" data-info-page="refAssessmentMethods">Assessment methodologies</button> · <button type="button" data-info-page="refStandardsReferences">Standards &amp; references</button></p>
     </section>
-<section id="conceptDefinitions" class="page-view reference-page" role="tabpanel" aria-labelledby="showConceptDefinitionsPage" hidden>
+<section id="conceptDefinitions" class="page-view reference-page" aria-labelledby="showConceptDefinitionsPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Glossary</div>
@@ -11871,7 +11894,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       <div id="conceptGrid" class="concept-grid"></div>
       <div id="conceptEmpty" class="reference-empty" hidden>No concepts match the current search.</div>
     </section>
-<section id="assessmentMethods" class="page-view reference-page" role="tabpanel" aria-labelledby="showAssessmentMethodsPage" hidden>
+<section id="assessmentMethods" class="page-view reference-page" aria-labelledby="showAssessmentMethodsPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Scoring tools</div>
@@ -11894,7 +11917,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <div id="assessmentMethodsEmpty" class="reference-empty" hidden>No assessment methodologies match the current search.</div>
     </section>
-<section id="standardsReferences" class="page-view reference-page" role="tabpanel" aria-labelledby="showStandardsReferencesPage" hidden>
+<section id="standardsReferences" class="page-view reference-page" aria-labelledby="showStandardsReferencesPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Authoritative sources</div>
@@ -11924,7 +11947,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <div id="standardsReferencesEmpty" class="reference-empty" hidden>No standards &amp; references match the current search.</div>
     </section>
-<section id="configFileReferences" class="page-view reference-page" role="tabpanel" aria-labelledby="showConfigFileReferencesPage" hidden>
+<section id="configFileReferences" class="page-view reference-page" aria-labelledby="showConfigFileReferencesPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Splunk platform configuration</div>
@@ -12086,7 +12109,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
         </div>
       </div>
     </section>
-<section id="networkReferenceSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showNetworkReferencePage" hidden>
+<section id="networkReferenceSection" class="page-view reference-page" aria-labelledby="showNetworkReferencePage" hidden>
   <div class="view-tabs" role="tablist">
     <button type="button" id="netRefShowPortsView" class="active" role="tab" aria-selected="true" aria-controls="netRefPortsPanel">Ports</button>
     <button type="button" id="netRefShowFlowsView" role="tab" aria-selected="false" aria-controls="netRefFlowsPanel">Flow Matrix</button>
@@ -12258,7 +12281,7 @@ INGEST PROCESSOR
     </div>
   </section>
   </section>
-<section id="rolesSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showRolesPage" hidden>
+<section id="rolesSection" class="page-view reference-page" aria-labelledby="showRolesPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Access &amp; Capability reference</div>
@@ -12437,7 +12460,7 @@ INGEST PROCESSOR
       </details>
     </div>
   </section>
-<section id="splunkBinSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkBinPage" hidden>
+<section id="splunkBinSection" class="page-view reference-page" aria-labelledby="showSplunkBinPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Operational reference</div>
@@ -12498,7 +12521,7 @@ INGEST PROCESSOR
           </tbody></table></div>
     </div>
   </section>
-<section id="splunkTimezoneSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkTimezonePage" hidden>
+<section id="splunkTimezoneSection" class="page-view reference-page" aria-labelledby="showSplunkTimezonePage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Operational reference</div>
@@ -12556,7 +12579,7 @@ INGEST PROCESSOR
       <p class="tz-source">Official reference: <a href="https://help.splunk.com/en/?resourceId=Splunk_Data_Applytimezoneoffsetstotimestamps" target="_blank" rel="noopener noreferrer">Specify time zones for timestamps</a> (Splunk Docs).</p>
     </section>
   </section>
-<section id="logAssessmentLifecyclePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showLogAssessmentLifecyclePage" hidden>
+<section id="logAssessmentLifecyclePage" class="page-view reference-page" aria-labelledby="showLogAssessmentLifecyclePage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Assessment reference</div>
@@ -12604,7 +12627,7 @@ INGEST PROCESSOR
     <div class="lal-banner"><span>&#128161; The Log Assessment Framework establishes the evidence base for every decision.</span><span>Consistent application ensures reliable, valuable and operationally effective logging.</span></div>
     <p class="lal-note">Domain numbering follows the source diagram, which numbers the domains 1&ndash;9 and 11 and leaves Line Analysis unnumbered (shown as &ldquo;8?&rdquo;). Which domains feed which output items is indicative.</p>
   </section>
-<section id="questionsSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showQuestionsPage" hidden>
+<section id="questionsSection" class="page-view reference-page" aria-labelledby="showQuestionsPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference</div>
@@ -12646,7 +12669,7 @@ INGEST PROCESSOR
 
 
 
-  <section id="assessmentsPage" class="page-view assessments-page" role="tabpanel" aria-labelledby="showAssessmentsPage" hidden>
+  <section id="assessmentsPage" class="page-view assessments-page" aria-labelledby="showAssessmentsPage" hidden>
     <div class="assessments-hero">
       <div class="eyebrow">Assessment centre</div>
       <h2>Logging Assessment Hub</h2>
@@ -12746,7 +12769,7 @@ INGEST PROCESSOR
   </section>
 
 
-  <section id="sizingCalculatorPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showSizingPage" hidden>
+  <section id="sizingCalculatorPage" class="page-view reference-page" aria-labelledby="showSizingPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Capacity planning</div>
       <h2>Splunk Index Sizing Calculator</h2>
@@ -12813,7 +12836,7 @@ INGEST PROCESSOR
     <div id="sizingCalculatorResult" class="sizing-result" aria-live="polite"></div>
   </section>
 
-  <section id="s3CalcPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showS3CalcPage" hidden>
+  <section id="s3CalcPage" class="page-view reference-page" aria-labelledby="showS3CalcPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Cost &amp; capacity planning</div>
       <h2>Splunk Cloud &rarr; Ingest Processor &rarr; Amazon S3 &rarr; Federated Search Cost &amp; Size Calculator</h2>
@@ -13350,7 +13373,7 @@ INGEST PROCESSOR
   </section>
 
 
-  <section id="promptLibraryPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showPromptLibraryPage" hidden>
+  <section id="promptLibraryPage" class="page-view reference-page" aria-labelledby="showPromptLibraryPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Reusable AI analysis</div>
       <h2>Prompt library</h2>
@@ -17179,7 +17202,7 @@ E. Assumptions and unresolved inputs</pre>
 
 
 
-  <section id="cmeiPage" class="page-view cmei-page" role="tabpanel" aria-labelledby="showCmeiPage" hidden>
+  <section id="cmeiPage" class="page-view cmei-page" aria-labelledby="showCmeiPage" hidden>
     <div class="cmei-hero">
       <div class="cmei-hero-content">
         <div class="eyebrow">Cyber monitoring framework</div>
@@ -17259,7 +17282,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="taxonomyPage" class="page-view" role="tabpanel" aria-labelledby="showTaxonomyPage" hidden>
+  <section id="taxonomyPage" class="page-view" aria-labelledby="showTaxonomyPage" hidden>
   <div class="patterns-hero">
         <div>
           <div class="eyebrow">Onboarding · TAX records</div>
@@ -17352,7 +17375,7 @@ E. Assumptions and unresolved inputs</pre>
   </div>
   </section>
 
-  <section id="taxSunburstPage" class="page-view" role="tabpanel" aria-labelledby="showTaxSunburstPage" hidden>
+  <section id="taxSunburstPage" class="page-view" aria-label="Onboard taxonomy sunburst" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Onboarding · TAX records</div>
@@ -17398,7 +17421,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="objectTaxonomyPage" class="page-view" role="tabpanel" aria-labelledby="showObjectTaxonomyPage" hidden>
+  <section id="objectTaxonomyPage" class="page-view" aria-labelledby="showObjectTaxonomyPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference · Splunk Object Taxonomy (SOT)</div>
@@ -17501,7 +17524,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="sotSunburstPage" class="page-view" role="tabpanel" aria-labelledby="showSotSunburstPage" hidden>
+  <section id="sotSunburstPage" class="page-view" aria-label="Splunk object taxonomy sunburst" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference · Splunk Object Taxonomy (SOT)</div>
@@ -17540,7 +17563,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="assurancePage" class="page-view assurance-page" role="tabpanel" aria-label="Data source assurance" hidden>
+  <section id="assurancePage" class="page-view assurance-page" aria-label="Data source assurance" hidden>
     <div class="assurance-hero">
       <div>
         <div class="eyebrow">Lifecycle, Assurance &amp; Dependency · TAX-06.03.02</div>
@@ -17604,7 +17627,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="viabilityPage" class="page-view viability-page" role="tabpanel" aria-label="Viability assessment" hidden>
+  <section id="viabilityPage" class="page-view viability-page" aria-label="Viability assessment" hidden>
     <div class="viability-hero">
       <div>
         <div class="eyebrow">Lifecycle, Assurance &amp; Dependency · TAX-06.01.02</div>
@@ -18079,7 +18102,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="cataloguePage" class="page-view catalogue-page" role="tabpanel" aria-labelledby="showCataloguePage" hidden>
+  <section id="cataloguePage" class="page-view catalogue-page" aria-labelledby="showCataloguePage" hidden>
     <div class="catalogue-hero">
       <div>
         <div class="eyebrow">Data Collection &amp; Routing · TAX-03.01.01</div>
@@ -18145,7 +18168,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="patternsPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showPatternsPage" hidden>
+  <section id="patternsPage" class="page-view patterns-page" aria-labelledby="showPatternsPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Data Collection &amp; Routing · TAX-03.02.01</div>
@@ -18216,7 +18239,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="healthChecksPage" class="page-view patterns-page health-page" role="tabpanel" aria-labelledby="showHealthChecksPage" hidden>
+  <section id="healthChecksPage" class="page-view patterns-page health-page" aria-labelledby="showHealthChecksPage" hidden>
     <div class="patterns-hero health-hero">
       <div>
         <div class="eyebrow">Data Engineering &amp; Parsing · TAX-04.10.01</div>
@@ -18265,7 +18288,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="portsMatrixPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showPortsMatrixPage" hidden>
+  <section id="portsMatrixPage" class="page-view patterns-page" aria-labelledby="showPortsMatrixPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Network reference</div>
@@ -18502,7 +18525,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="externalToolsPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showExternalToolsPage" hidden>
+  <section id="externalToolsPage" class="page-view reference-page" aria-labelledby="showExternalToolsPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">External resources</div>
       <h2>Companion Tools &amp; Resources</h2>
@@ -18559,7 +18582,7 @@ E. Assumptions and unresolved inputs</pre>
     </section>
   </section>
 
-  <section id="splunkApiPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkApiPage" hidden>
+  <section id="splunkApiPage" class="page-view reference-page" aria-labelledby="showSplunkApiPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Splunk REST API</div>
@@ -18604,7 +18627,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="inputCoveragePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showInputCoveragePage" hidden>
+  <section id="inputCoveragePage" class="page-view reference-page" aria-labelledby="showInputCoveragePage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Data source coverage</div>
       <h2>Input Coverage</h2>
@@ -19211,7 +19234,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="metricsPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showMetricsPage" hidden>
+  <section id="metricsPage" class="page-view reference-page" aria-labelledby="showMetricsPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">SOC Metrics</div>
       <h2>SOC Metrics Taxonomy</h2>
@@ -19280,7 +19303,7 @@ E. Assumptions and unresolved inputs</pre>
     </section>
     </div>
   </section>
-<section id="namingConventionSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showNamingConventionPage" hidden>
+<section id="namingConventionSection" class="page-view reference-page" aria-labelledby="showNamingConventionPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Governance &amp; Compliance &middot; TAX-02.06.01</div>
@@ -19447,7 +19470,7 @@ E. Assumptions and unresolved inputs</pre>
       </section>
 </section>
 
-<section id="loggingPatternAdvisorPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showLoggingPatternAdvisorPage" hidden>
+<section id="loggingPatternAdvisorPage" class="page-view patterns-page" aria-labelledby="showLoggingPatternAdvisorPage" hidden>
   <div class="patterns-hero">
     <div>
       <div class="eyebrow">Data Collection &amp; Routing · TAX-03.02.01</div>
@@ -27290,7 +27313,10 @@ const pageTabs = {
   externalTools: document.getElementById("showExternalToolsPage"),
   splunkApi: document.getElementById("showSplunkApiPage"),
   inputCoverage: document.getElementById("showInputCoveragePage"),
-  metrics: document.getElementById("showMetricsPage")
+  metrics: document.getElementById("showMetricsPage"),
+  viability: document.getElementById("showViabilityPage"),
+  assurance: document.getElementById("showAssurancePage"),
+  reference: document.getElementById("showReferenceArticlesPage")
 };
 const pageViews = {
   info: document.getElementById("infoPage"),
@@ -27332,14 +27358,20 @@ const pageViews = {
 };
 
 const SIDEBAR_GROUP_MAP = {
-  onboarding: "onboarding", taxonomy: "onboarding", taxSunburst: "onboarding", objectTaxonomy: "onboarding", sotSunburst: "onboarding", assessments: "onboarding",
+  viability: "assess", assessments: "assess", assurance: "assess", onboarding: "assess",
+  refLoggingPatternAdvisor: "patterns", patterns: "patterns", catalogue: "patterns", health: "patterns",
   sizing: "calculators", s3calc: "calculators",
-  reference: "reference", refFrameworkOverview: "reference", refConceptDefinitions: "reference", refAssessmentMethods: "reference", refStandardsReferences: "reference", refConfigFileReferences: "reference", refNetworkReference: "reference", refRoles: "reference", refSplunkBin: "reference", refSplunkTimezone: "reference", refLogAssessmentLifecycle: "reference", refQuestions: "reference", refNamingConvention: "reference",
-  prompts: "reference", cmei: "reference", catalogue: "reference", patterns: "reference", refLoggingPatternAdvisor: "reference", health: "reference", portsMatrix: "reference", dataPipeline: "reference",
-  splunkApi: "reference",
-  inputCoverage: "coverage", metrics: "coverage"
+  taxonomy: "taxonomies", taxSunburst: "taxonomies", objectTaxonomy: "taxonomies", sotSunburst: "taxonomies",
+  inputCoverage: "coverage", metrics: "coverage",
+  refConfigFileReferences: "splunkref", dataPipeline: "splunkref", refNetworkReference: "splunkref", portsMatrix: "splunkref",
+  refRoles: "splunkref", splunkApi: "splunkref", refSplunkBin: "splunkref", refSplunkTimezone: "splunkref",
+  reference: "framework", cmei: "framework", refFrameworkOverview: "framework", refAssessmentMethods: "framework",
+  refLogAssessmentLifecycle: "framework", refConceptDefinitions: "framework", refNamingConvention: "framework",
+  refStandardsReferences: "framework", prompts: "framework", refQuestions: "framework"
 };
-const SIDEBAR_GROUP_LABELS = { calculators: "Calculators", coverage: "Coverage & Metrics", onboarding: "Onboarding", reference: "Reference" };
+// Pages without their own menu item highlight their parent's item instead.
+const SIDEBAR_NAV_ALIAS = { taxSunburst: "taxonomy", sotSunburst: "objectTaxonomy" };
+const SIDEBAR_GROUP_LABELS = { assess: "Assess", patterns: "Patterns & checks", calculators: "Calculators", taxonomies: "Taxonomies", coverage: "Coverage & metrics", splunkref: "Splunk reference", framework: "Framework & methods" };
 // Display labels for the breadcrumb, keyed the same way as pageTabs/SIDEBAR_GROUP_MAP.
 // Deliberately its own small map rather than reusing GLOBAL_SEARCH_PAGES: that array is
 // declared much later in the script (after the app's own initial setActivePage() call), so
@@ -27347,17 +27379,17 @@ const SIDEBAR_GROUP_LABELS = { calculators: "Calculators", coverage: "Coverage &
 // -- would throw a "used before initialization" error on page load.
 const PAGE_LABELS = {
   info: "Home", onboarding: "Onboarding flow", taxonomy: "Onboard taxonomy", taxSunburst: "Onboard taxonomy sunburst", objectTaxonomy: "Splunk object taxonomy", sotSunburst: "Splunk object taxonomy sunburst",
-  assessments: "Assessments", sizing: "Sizing calculator", s3calc: "S3 cost calculator",
+  assessments: "Assessment hub", sizing: "Index sizing", s3calc: "S3 & Federated Search cost",
   refFrameworkOverview: "Framework overview", refConceptDefinitions: "Concepts & definitions",
   refAssessmentMethods: "Assessment methodologies", refStandardsReferences: "Standards & references",
-  refConfigFileReferences: "Configuration file reference", dataPipeline: "Data pipeline",
-  refNetworkReference: "Network reference", refRoles: "Roles", refSplunkBin: "Splunk bin", refSplunkTimezone: "Splunk timezone", refLogAssessmentLifecycle: "Log assessment lifecycle",
-  refQuestions: "Questions", refNamingConvention: "Naming convention", prompts: "Prompt library",
-  cmei: "Framework", catalogue: "Data source catalogue", patterns: "Logging patterns table",
-  refLoggingPatternAdvisor: "Logging pattern advisor", health: "Health checks table",
-  portsMatrix: "Ports matrix", externalTools: "Companion tools", splunkApi: "Splunk API", inputCoverage: "Input coverage",
-  metrics: "Metrics", assurance: "Data source assurance", viability: "Viability assessment",
-  reference: "Reference"
+  refConfigFileReferences: "Configuration files", dataPipeline: "Data pipeline",
+  refNetworkReference: "Splunk ports & flows", refRoles: "Roles & capabilities", refSplunkBin: "CLI commands", refSplunkTimezone: "Time zones", refLogAssessmentLifecycle: "Log assessment lifecycle",
+  refQuestions: "CISA logging questions", refNamingConvention: "Naming convention", prompts: "Prompt library",
+  cmei: "Monitoring effectiveness framework", catalogue: "Data source catalogue", patterns: "Logging patterns",
+  refLoggingPatternAdvisor: "Logging pattern advisor", health: "Health checks",
+  portsMatrix: "Component ports matrix", externalTools: "Companion tools", splunkApi: "REST API", inputCoverage: "Input coverage",
+  metrics: "SOC metrics", assurance: "Data source assurance", viability: "Viability assessment",
+  reference: "Reference articles"
 };
 function setSidebarGroupOpen(groupKey, open) {
   const item = document.querySelector('.app-sidebar .side-item[data-group="' + groupKey + '"]');
@@ -28965,12 +28997,12 @@ function setActivePage(pageName, updateHash = true) {
   Object.entries(pageViews).forEach(([name, view]) => { view.hidden = name !== selected; });
   if (selected === "reference") setReferenceDetailVisibility(referenceDetailFromHash(location.hash) || (/^#eccs-/.test(location.hash) ? "eccs" : /^#novelty-/.test(location.hash) ? "marginal-novelty" : /^#icd-/.test(location.hash) ? "icd" : /^#pivot-/.test(location.hash) ? "pivot" : /^#timestamp-/.test(location.hash) ? "timestamp-quality" : /^#format-/.test(location.hash) ? "log-format-quality" : /^#datetime-format-/.test(location.hash) ? "datetime-format" : /^#datetime-parse-/.test(location.hash) ? "datetime-parse" : /^#line-break-/.test(location.hash) ? "line-break" : /^#field-extraction-/.test(location.hash) ? "field-extraction" : /^#retention-policy-/.test(location.hash) ? "retention-policy" : /^#access-control-/.test(location.hash) ? "access-control" : /^#file-mon-/.test(location.hash) ? "file-monitoring-profile" : /^#rest-api-/.test(location.hash) ? "rest-api-collection-profile" : /^#field-norm-/.test(location.hash) ? "field-normalisation" : /^#log-format-parse-/.test(location.hash) ? "log-format-parse" : /^#line-length-/.test(location.hash) ? "line-length" : /^#semantic-value-/.test(location.hash) ? "semantic-value" : /^#rri-/.test(location.hash) ? "response-readiness" : /^#oai-/.test(location.hash) ? "operational-assurance" : /^#tdi-/.test(location.hash) ? "threat-detection" : /^#bil-/.test(location.hash) ? "business-impact-level" : /^#cvi-/.test(location.hash) ? "cyber-value-index" : /^#lscv-/.test(location.hash) ? "log-source-cyber-value" : /^#entity-/.test(location.hash) ? "entity-coverage" : /^#identity-/.test(location.hash) ? "identity-diversity" : /^#ibs-/.test(location.hash) ? "investigation-breadth" : /^#cdc-/.test(location.hash) ? "context-dimension-coverage" : /^#inp-/.test(location.hash) ? "investigative-noise-percentage" : /^#dsa-/.test(location.hash) ? "data-source-assurance" : /^#etc-/.test(location.hash) ? "event-type-coverage" : /^#rfc-/.test(location.hash) ? "required-field-coverage" : /^#dqs-/.test(location.hash) ? "data-quality-score" : /^#eda-/.test(location.hash) ? "eda-playbook" : ""));
   
-Object.entries(pageTabs).forEach(([name, tab]) => {
+const navSelected = SIDEBAR_NAV_ALIAS[selected] || selected;
+  Object.entries(pageTabs).forEach(([name, tab]) => {
     if (!tab) return;
-    const active = name === selected;
+    const active = name === navSelected;
     tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
+    if (active) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
   });
   const activeSidebarGroup = SIDEBAR_GROUP_MAP[selected];
   document.querySelectorAll(".app-sidebar .side-item[data-group]").forEach(item => {
@@ -43416,8 +43448,21 @@ function initPortsOverridePanel() {
   if (Object.keys(portsPortOverrides).length) notifyPortOverrideListeners();
 }
 
+// After the user picks a destination, move focus to the page heading so the next Tab
+// continues in the page instead of back at the top of the menu.
+function focusActivePageHeading() {
+  const view = document.querySelector(".page-view:not([hidden])");
+  const heading = view && view.querySelector("h2, h1");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
 Object.entries(pageTabs).forEach(([name, tab]) => {
-  if (tab) tab.addEventListener("click", () => setActivePage(name));
+  if (tab) tab.addEventListener("click", () => { setActivePage(name); focusActivePageHeading(); });
+});
+document.getElementById("skipToContent")?.addEventListener("click", event => {
+  event.preventDefault();
+  focusActivePageHeading();
 });
 
 document.querySelectorAll(".app-sidebar .side-group-trigger").forEach(trigger => {
@@ -43464,14 +43509,16 @@ function renderBreadcrumb() {
     if (key === "reference") {
       const articleTitle = currentReferenceArticleTitle();
       if (articleTitle) {
-        crumbs.push({ label: "Reference", go: "reference" });
+        crumbs.push({ label: "Framework & methods" });
+        crumbs.push({ label: "Reference articles", go: "reference" });
         crumbs.push({ label: articleTitle });
       } else {
-        crumbs.push({ label: "Reference" });
+        crumbs.push({ label: "Framework & methods" });
+        crumbs.push({ label: "Reference articles" });
       }
     } else {
       const groupKey = SIDEBAR_GROUP_MAP[key];
-      if (groupKey) crumbs.push({ label: SIDEBAR_GROUP_LABELS[groupKey], go: groupKey === "reference" ? "reference" : null });
+      if (groupKey) crumbs.push({ label: SIDEBAR_GROUP_LABELS[groupKey] });
       crumbs.push({ label: PAGE_LABELS[key] || key });
     }
   }
@@ -54849,39 +54896,42 @@ const gsInput = document.getElementById("globalSearchInput");
 const gsResultsEl = document.getElementById("globalSearchResults");
 
 const GLOBAL_SEARCH_PAGES = [
-  { key: "s3calc", label: "S3 cost calculator" },
-  { key: "sizing", label: "Sizing calculator" },
-  { key: "externalTools", label: "Companion tools" },
-  { key: "splunkApi", label: "Splunk API" },
-  { key: "inputCoverage", label: "Input coverage" },
-  { key: "metrics", label: "Metrics" },
   { key: "info", label: "Home" },
-  { key: "assessments", label: "Assessments" },
-  { key: "taxonomy", label: "Onboard taxonomy" },
+  { key: "viability", label: "Viability assessment", aliases: ["assess a new data source", "viability calculator"] },
+  { key: "assessments", label: "Assessment hub", aliases: ["Assessments"] },
+  { key: "assurance", label: "Data source assurance", aliases: ["assurance model"] },
   { key: "onboarding", label: "Onboarding flow" },
+  { key: "refLoggingPatternAdvisor", label: "Logging pattern advisor" },
+  { key: "patterns", label: "Logging patterns", aliases: ["Logging patterns table"] },
+  { key: "catalogue", label: "Data source catalogue" },
+  { key: "health", label: "Health checks", aliases: ["Health checks table"] },
+  { key: "sizing", label: "Index sizing", aliases: ["Sizing calculator"] },
+  { key: "s3calc", label: "S3 & Federated Search cost", aliases: ["S3 cost calculator"] },
+  { key: "taxonomy", label: "Onboard taxonomy" },
+  { key: "taxSunburst", label: "Onboard taxonomy sunburst" },
   { key: "objectTaxonomy", label: "Splunk object taxonomy" },
   { key: "sotSunburst", label: "Splunk object taxonomy sunburst" },
-  { key: "taxSunburst", label: "Onboard taxonomy sunburst" },
-  { key: "refAssessmentMethods", label: "Assessment methodologies" },
-  { key: "refConceptDefinitions", label: "Concepts & definitions" },
-  { key: "refConfigFileReferences", label: "Configuration file reference" },
+  { key: "inputCoverage", label: "Input coverage" },
+  { key: "metrics", label: "SOC metrics", aliases: ["Metrics"] },
+  { key: "refConfigFileReferences", label: "Configuration files", aliases: ["Configuration file reference", ".conf"] },
   { key: "dataPipeline", label: "Data pipeline" },
-  { key: "catalogue", label: "Data source catalogue" },
-  { key: "cmei", label: "Framework" },
+  { key: "refNetworkReference", label: "Splunk ports & flows", aliases: ["Network reference"] },
+  { key: "portsMatrix", label: "Component ports matrix", aliases: ["Ports matrix"] },
+  { key: "refRoles", label: "Roles & capabilities", aliases: ["Roles"] },
+  { key: "splunkApi", label: "REST API", aliases: ["Splunk API"] },
+  { key: "refSplunkBin", label: "CLI commands", aliases: ["Splunk bin"] },
+  { key: "refSplunkTimezone", label: "Time zones", aliases: ["Splunk timezone"] },
+  { key: "reference", label: "Reference articles" },
+  { key: "cmei", label: "Monitoring effectiveness framework", aliases: ["Framework", "CMEI"] },
   { key: "refFrameworkOverview", label: "Framework overview" },
-  { key: "health", label: "Health checks table" },
+  { key: "refAssessmentMethods", label: "Assessment methodologies" },
   { key: "refLogAssessmentLifecycle", label: "Log assessment lifecycle" },
-  { key: "refLoggingPatternAdvisor", label: "Logging pattern advisor" },
-  { key: "patterns", label: "Logging patterns table" },
+  { key: "refConceptDefinitions", label: "Concepts & definitions" },
   { key: "refNamingConvention", label: "Naming convention" },
-  { key: "refNetworkReference", label: "Network reference" },
-  { key: "portsMatrix", label: "Ports matrix" },
+  { key: "refStandardsReferences", label: "Standards & references" },
   { key: "prompts", label: "Prompt library" },
-  { key: "refQuestions", label: "Questions" },
-  { key: "refRoles", label: "Roles" },
-  { key: "refSplunkBin", label: "Splunk bin" },
-  { key: "refSplunkTimezone", label: "Splunk timezone" },
-  { key: "refStandardsReferences", label: "Standards & references" }
+  { key: "refQuestions", label: "CISA logging questions", aliases: ["Questions"] },
+  { key: "externalTools", label: "Companion tools" }
 ];
 
 function gsClearFilters(ids) {
@@ -55248,7 +55298,7 @@ function gsRunSearch(rawQuery) {
   if (query.length < 2) { gsRenderResults([], query); return; }
 
   const groups = [];
-  const pageMatches = GLOBAL_SEARCH_PAGES.filter(p => p.label.toLowerCase().indexOf(query) !== -1);
+  const pageMatches = GLOBAL_SEARCH_PAGES.filter(p => [p.label].concat(p.aliases || []).some(l => l.toLowerCase().indexOf(query) !== -1));
   if (pageMatches.length) {
     groups.push({
       label: "Pages",
