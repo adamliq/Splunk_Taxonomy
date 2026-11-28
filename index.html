@@ -71,8 +71,8 @@
       content: ""; position: absolute; left: 8px; right: 8px; height: 2px; background: #fff; border-radius: 2px;
     }
     .app-nav-toggle-bars { top: 17px; }
-    .app-nav-toggle-bars::before { content: ""; top: -6px; }
-    .app-nav-toggle-bars::after { content: ""; top: 6px; }
+    .app-nav-toggle-bars::before { content: ""; top: -6px; left: 0; right: 0; }
+    .app-nav-toggle-bars::after { content: ""; top: 6px; left: 0; right: 0; }
     .app-nav-backdrop { display: none; }
     @media (max-width: 900px) {
       .app-nav-toggle { display: block; }
@@ -5225,9 +5225,234 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
 .sot-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .sot-note em { color: var(--text); font-style: normal; }
 
+/* ---------------------------------------------------------------------- *
+ * UI audit fixes: colour, borders, shading and state consistency.
+ * Kept as one override block at the end of the main stylesheet so each
+ * change is easy to review and revert.
+ * ---------------------------------------------------------------------- */
+:root {
+  --field-border: #64748b;   /* 4.55:1 on #f8fafc, 4.76:1 on #fff (WCAG 1.4.11) */
+  --focus-ring: #2f75b5;     /* 4.63:1 on #f8fafc, 4.85:1 on #fff */
+  --focus-ring-on-dark: #ffffff;
+  --link: #1d4ed8;           /* 6.70:1 on #fff */
+  --danger: #b91c1c;         /* 6.47:1 on #fff */
+}
+
+/* Form fields: visible resting boundary and one strong focus state. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { border-color: var(--field-border) !important; }
+.global-search-field input { border-color: transparent !important; }
+input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-visible, textarea:focus-visible,
+.sizing-grid label input[type="number"]:focus {
+  border-color: var(--focus-ring) !important;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.global-search-field input:focus-visible { outline: none; }
+.lal-search input:focus-visible, .obj-search input:focus-visible { outline: none; border-color: transparent !important; }
+/* Disabled fields are exempt from 1.4.11 and should look inactive. */
+input:disabled, select:disabled, textarea:disabled { border-color: #cbd5e1 !important; background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.global-search-field:focus-within { outline: 2px solid var(--focus-ring-on-dark); outline-offset: 2px; }
+
+/* Invalid fields: colour plus a text message, never colour alone. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border: 2px solid var(--danger) !important;
+  background: #fef2f2;
+}
+input[aria-invalid="true"]:focus-visible, input[aria-invalid="true"]:focus { outline-color: var(--danger); border-color: var(--danger) !important; }
+.field-error { display: block; margin-top: 5px; color: var(--danger); font-size: 12.5px; font-weight: 700; }
+.field-error::before { content: "\26A0\FE0E  "; }
+.form-error-summary { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; font-weight: 700; }
+
+/* One focus ring for buttons, links, tabs and cards. */
+a:focus-visible, button:focus-visible, [role="tab"]:focus-visible, [tabindex]:focus-visible:not(input):not(select):not(textarea) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.info-action-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.back-to-top-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Dark surfaces (header, sidebar) get a white ring: >=7:1 on the navy gradient. */
+.app-header a:focus-visible, .app-header button:focus-visible,
+.side-group-trigger:focus-visible, .app-sidebar .page-tab:focus-visible {
+  outline: 2px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+/* Links: one colour everywhere instead of the browser default #0000ee. */
+a:not([class]) { color: var(--link); }
+a:not([class]):hover { color: #1e3a8a; }
+
+/* Sidebar: count badges pass 4.5:1; current sub-page distinct from hover. */
+.side-count { color: #fff; }
+.side-sub .page-tab.active {
+  background: rgba(255,255,255,.16);
+  box-shadow: inset 3px 0 0 #fff;
+  font-weight: 800;
+}
+
+/* One primary-action colour (navy) across the app; purple stays a brand accent. */
+.primary-button,
+.ports-pattern-toolbar button.primary-button { border-color: var(--primary); background: var(--primary); color: #fff; }
+.primary-button:hover,
+.ports-pattern-toolbar button.primary-button:hover { border-color: #173a5c; background: #173a5c; color: #fff; }
+
+/* In-page tabs and view switches use the same underline pattern as .view-tabs,
+   so they no longer look like action buttons. */
+.role-tools-tabs, .role-view-switch { gap: 0 8px; border-bottom: 1px solid var(--border); }
+.role-view-btn {
+  padding: 10px 18px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.role-view-btn:hover:not(.active) { background: none; color: var(--text); }
+.role-view-btn.active { background: none; border-color: transparent; border-bottom-color: var(--primary); color: var(--primary); }
+
+/* Skip link: first Tab stop, visible only when focused. */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: #fff; color: var(--primary); font-weight: 800; text-decoration: none; box-shadow: var(--shadow); }
+.skip-link:focus { top: 12px; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.page-view h2[tabindex="-1"]:focus { outline: none; }
+.page-view h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
+
+/* Mobile menu: a visible close button inside the drawer; 44px touch targets. */
+.app-nav-close { display: none; }
+.app-sidebar.mobile-open .app-nav-close {
+  display: block; position: absolute; top: 6px; right: 10px; margin: 0; padding: 0 14px; min-height: 44px;
+  border: 1px solid rgba(255,255,255,.34); border-radius: 10px; background: rgba(255,255,255,.08); color: #fff; font-weight: 800;
+}
+.app-sidebar.mobile-open .app-nav-close:hover { background: rgba(255,255,255,.16); }
+.app-sidebar.mobile-open { padding-top: 58px; }
+.app-nav-toggle { width: 44px; height: 44px; }
+.app-nav-toggle-bars { top: 21px; left: 12px; right: 12px; }
+.back-to-top-btn { min-width: 44px; min-height: 44px; }
+.app-breadcrumb .crumb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 4px; }
+
+/* Viability calculator: unanswered questions, progress and pending result. */
+select.calc-unanswered { border-style: dashed !important; color: var(--muted); }
+.calc-section-summary-meta.is-complete { background: #dcfce7; color: #166534; }
+.calc-export-hint { flex-basis: 100%; text-align: right; color: var(--muted); font-size: 12px; }
+#exportViabilityCalculator[aria-disabled="true"] { opacity: .6; }
+.calc-pending-card .calc-pending-text { margin: 8px 0 12px; color: #334155; font-size: 13px; line-height: 1.5; }
+.calc-progress { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.calc-progress-fill { height: 100%; background: var(--primary); }
+.calc-progress-count { margin: 8px 0; font-size: 13px; color: #334155; }
+.calc-remaining { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.calc-remaining li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+.calc-remaining-go { padding: 6px 10px; min-height: 32px; font-size: 12.5px; }
+.calc-remaining-done { color: #166534; font-weight: 800; font-size: 12.5px; }
+.calc-next-section { display: block; margin: 14px 0 0 auto; border-color: var(--primary); color: var(--primary); }
+
+/* Health checks: filter row fits, column picker, View SPL action, details side panel. */
+.health-toolbar { grid-template-columns: minmax(240px, 1.4fr) repeat(4, minmax(160px, 1fr)); }
+.health-toolbar > .button-group { grid-column: 1 / -1; align-items: center; }
+@media (max-width: 1250px) { .health-toolbar { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .health-toolbar { grid-template-columns: 1fr; } }
+.health-table.cols-trimmed { min-width: 0; width: 100%; }
+.health-table.cols-trimmed col { width: auto !important; }
+.health-table.cols-trimmed col:nth-child(1) { width: 150px !important; }
+.column-picker { position: relative; }
+.column-picker > summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #334155; font-weight: 700; font-size: 13px; cursor: pointer; }
+.column-picker > summary::-webkit-details-marker { display: none; }
+.column-picker > summary::after { content: "\25BE"; font-size: 11px; }
+.column-picker > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.column-picker-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 260px; max-height: 60vh; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--shadow); display: grid; gap: 2px; }
+.column-picker-menu label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; font-size: 13px; color: #334155; cursor: pointer; }
+.column-picker-menu label:hover { background: var(--primary-light); }
+.column-picker-menu input { width: auto; }
+.column-picker-menu button { margin-top: 6px; padding: 7px 10px; font-size: 12.5px; }
+.row-view-spl { display: inline-block; margin: 4px 0 0 6px; padding: 1px 8px; border: 1px solid var(--primary); border-radius: 999px; background: #fff; color: var(--primary); font-size: 11px; font-weight: 700; }
+.row-view-spl:hover { background: var(--primary-light); }
+dialog.side-panel { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; padding: 0; border: none; border-left: 1px solid var(--border); background: #fff; color: var(--text); box-shadow: -18px 0 40px rgba(15,23,42,.18); overflow: auto; }
+dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
+.side-panel-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); background: #fff; }
+.side-panel-head h3 { margin: 2px 0 6px; font-size: 19px; }
+.side-panel-code { font: 700 12px var(--mono); color: var(--primary); }
+.side-panel-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #475569; font-size: 13px; }
+.side-panel-close { flex-shrink: 0; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.side-panel-body { padding: 14px 20px 24px; }
+.side-panel-field { margin: 0 0 16px; }
+.side-panel-field h4 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #475569; }
+.side-panel-field p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #1e293b; }
+.side-panel-field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.side-panel-code-block { margin: 0 0 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.side-panel-copy { padding: 6px 10px; font-size: 12.5px; }
+.side-panel-empty { color: var(--muted) !important; font-style: italic; }
+.side-panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.side-panel-grid h4 { margin-bottom: 3px; }
+.side-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.side-panel-actions .row-copy-link { margin: 0; padding: 11px 13px; font-size: 13px; border-radius: 10px; }
+
+/* Table pages: the intro folds to three lines on every screen size, so the table starts higher. */
+.patterns-hero.hero-folded .hero-text { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.patterns-hero.hero-folded .hero-text-more { display: none; }
+.patterns-hero.hero-foldable .hero-more:not([hidden]) { display: inline-flex; align-items: center; min-height: 32px; margin-top: 6px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+.sizing-live-note { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+
+/* Top bar search: one focus ring (on the field), compact height, aligned icon, clear button. */
+.global-search-field input,
+.global-search-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: none !important; border: none !important; box-shadow: none !important; padding: 6px 0 !important; }
+.global-search-field { padding: 6px 8px 6px 14px; min-height: 46px; }
+.global-search-icon { flex-shrink: 0; color: #475569; opacity: 1; }
+.global-search-clear { flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: none; border-radius: 8px; background: transparent; color: #475569; font-size: 20px; line-height: 1; }
+.global-search-clear:hover { background: #f1f5f9; color: var(--text); }
+.global-search-clear:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; }
+.global-search-bar { padding: 8px 0 10px; }
+/* Version: shown on Home and in the header on wider screens; on phones it wrapped onto two lines. */
+@media (max-width: 480px) { .app-header-version { display: none; } }
+
+/* ---- Sticky top bar: brand and search in one row; on phones, menu + brand + search button. */
+:root { --app-header-h: 64px; }
+html { scroll-padding-top: calc(var(--app-header-h) + 12px); }
+header.app-header { position: sticky; top: 0; z-index: 44; box-shadow: 0 1px 0 rgba(255,255,255,.08), 0 6px 16px rgba(15,23,42,.18); }
+.app-header-row { padding: 10px 0; }
+header .global-search-wrap { position: relative; flex: 1 1 auto; min-width: 240px; max-width: 560px; margin: 0 auto; }
+header .global-search-field { max-width: none; margin: 0; }
+header .global-search-results { left: 0; right: 0; transform: none; width: auto; min-width: min(560px, calc(100vw - 24px)); }
+.app-search-toggle { display: none; }
+@media (max-width: 1200px) and (min-width: 901px) { .app-header-tagline { display: none; } }
+@media (max-width: 900px) {
+  .app-header-corner-icon { display: none; }
+  .app-header-row { flex-wrap: wrap; row-gap: 8px; }
+  .app-header-brand { flex: 1 1 auto; }
+  .app-search-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto;
+    width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
+    background: rgba(255,255,255,.06); color: #fff;
+  }
+  .app-search-toggle:hover, .app-search-toggle[aria-expanded="true"] { background: rgba(255,255,255,.16); }
+  header .global-search-wrap { display: none; order: 10; flex: 1 1 100%; max-width: none; min-width: 0; }
+  header.search-open .global-search-wrap { display: block; }
+  header .global-search-results { min-width: 0; max-height: calc(100vh - var(--app-header-h) - 16px); }
+}
+/* Everything that sticks to the page sits below the header. */
+.app-sidebar { top: calc(var(--app-header-h) + 16px); max-height: calc(100vh - var(--app-header-h) - 32px); overflow-y: auto; }
+.assurance-detail, .catalogue-detail, .prompt-submenu { top: calc(var(--app-header-h) + 18px); }
+.detail-panel { top: calc(var(--app-header-h) + 20px); }
+@media (min-width: 901px) { .sot-detail-panel { top: calc(var(--app-header-h) + 20px); } }
+.obj-inspector, .sb-panel, .lal-aside, .role-builder-output, .value-result, .obj-inspector-inner { top: calc(var(--app-header-h) + 12px); }
+.obj-inspector, .sb-panel { max-height: calc(100vh - var(--app-header-h) - 24px); }
+.se-rail { top: calc(var(--app-header-h) + 16px); }
+.s3c-bar { top: var(--app-header-h); }
+.bin-table-wrap .eccs-matrix th { top: var(--app-header-h); }
+
+/* Static summary pills read as text, not as clickable filter chips. */
+.patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
+.patterns-stats { gap: 6px 18px; }
+
+/* Home: static output cards are flat; clickable glance tiles show a cue at rest. */
+.info-output-card { background: transparent; border-style: dashed; box-shadow: none; }
+.info-page .info-glance-tile span::after { content: " \203A"; color: var(--focus-ring); font-weight: 800; }
+
   </style>
 </head>
 <body>
+<a href="#appBreadcrumb" class="skip-link" id="skipToContent">Skip to content</a>
 <noscript><div style="padding:16px;background:#fff3cd;color:#664d03;text-align:center;font-family:system-ui,sans-serif">This interactive site requires JavaScript to display the taxonomy, advisor, tables and exports.</div></noscript>
 <header class="app-header">
   <div class="wrap app-header-row">
@@ -5243,77 +5468,94 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
         <span class="app-header-tagline">SIEM Onboarding &amp; Assurance</span>
       </span>
     </a>
+    <div class="global-search-wrap" id="globalSearchWrap" role="search">
+    <div class="global-search-field">
+      <svg class="global-search-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="globalSearchInput" type="search" placeholder="Search taxonomy, schema fields, metrics, roles, questions&hellip;" aria-label="Search across the app" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="globalSearchResults" aria-autocomplete="list" />
+      <button type="button" class="global-search-clear" id="globalSearchClear" aria-label="Clear search" hidden>&times;</button>
+      <kbd class="global-search-hint" id="globalSearchHint" aria-hidden="true">Ctrl K</kbd>
+    </div>
+    <div id="globalSearchResults" class="global-search-results" role="listbox" aria-label="Search results" tabindex="-1" hidden></div>
+    </div>
+    <button type="button" class="app-search-toggle" id="appSearchToggle" aria-label="Search" aria-expanded="false" aria-controls="globalSearchWrap"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
 </header>
-<div class="global-search-bar">
-  <div class="wrap global-search-wrap">
-    <div class="global-search-field">
-      <span class="global-search-icon" aria-hidden="true">&#128269;</span>
-      <input id="globalSearchInput" type="search" placeholder="Search taxonomy, schema fields, metrics, roles, questions&hellip;" aria-label="Search across the app" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="globalSearchResults" aria-autocomplete="list" />
-      <kbd class="global-search-hint" aria-hidden="true">Ctrl K</kbd>
-    </div>
-    <div id="globalSearchResults" class="global-search-results" role="listbox" aria-label="Search results" hidden></div>
-  </div>
-</div>
 <div class="app-nav-backdrop" id="appNavBackdrop" hidden></div>
 <main class="app-shell">
-  <nav class="app-sidebar" id="appSidebarNav" aria-label="Splunk taxonomy pages">
+  <nav class="app-sidebar" id="appSidebarNav" aria-label="Main menu">
+    <button type="button" class="app-nav-close" id="appNavClose" aria-label="Close menu">Close &times;</button>
+    <div class="side-item side-single">
+      <button id="showInfoPage" class="page-tab active" type="button" aria-controls="infoPage" aria-current="page"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+    </div>
+    <div class="side-item" data-group="assess">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Assess</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Assess">
+        <button id="showViabilityPage" class="page-tab" type="button" aria-controls="viabilityPage">Viability assessment</button>
+        <button id="showAssessmentsPage" class="page-tab" type="button" aria-controls="assessmentsPage">Assessment hub</button>
+        <button id="showAssurancePage" class="page-tab" type="button" aria-controls="assurancePage">Data source assurance</button>
+        <button id="showOnboardingPage" class="page-tab" type="button" aria-controls="onboardingPage">Onboarding flow</button>
+      </div>
+    </div>
+    <div class="side-item" data-group="patterns">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Patterns &amp; checks</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Patterns &amp; checks">
+        <button id="showLoggingPatternAdvisorPage" class="page-tab" type="button" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</button>
+        <button id="showPatternsPage" class="page-tab" type="button" aria-controls="patternsPage">Logging patterns</button>
+        <button id="showCataloguePage" class="page-tab" type="button" aria-controls="cataloguePage">Data source catalogue</button>
+        <button id="showHealthChecksPage" class="page-tab" type="button" aria-controls="healthChecksPage">Health checks</button>
+      </div>
+    </div>
     <div class="side-item" data-group="calculators">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Calculators</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Calculators pages">
-        <button id="showS3CalcPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="s3CalcPage">S3 cost calculator</button>
-        <button id="showSizingPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="sizingCalculatorPage">Sizing calculator</button>
+      <div class="side-sub" role="group" aria-label="Calculators">
+        <button id="showSizingPage" class="page-tab" type="button" aria-controls="sizingCalculatorPage">Index sizing</button>
+        <button id="showS3CalcPage" class="page-tab" type="button" aria-controls="s3CalcPage">S3 &amp; Federated Search cost</button>
       </div>
     </div>
-    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Companion tools">
-      <button id="showExternalToolsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+    <div class="side-item" data-group="taxonomies">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Taxonomies</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Taxonomies">
+        <button id="showTaxonomyPage" class="page-tab" type="button" aria-controls="taxonomyPage">Onboard taxonomy</button>
+        <button id="showObjectTaxonomyPage" class="page-tab" type="button" aria-controls="objectTaxonomyPage">Splunk object taxonomy</button>
+      </div>
     </div>
     <div class="side-item" data-group="coverage">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Coverage &amp; Metrics</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Coverage &amp; Metrics pages">
-        <button id="showInputCoveragePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="inputCoveragePage">Input coverage</button>
-        <button id="showMetricsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="metricsPage">Metrics</button>
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Coverage &amp; metrics</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Coverage &amp; metrics">
+        <button id="showInputCoveragePage" class="page-tab" type="button" aria-controls="inputCoveragePage">Input coverage</button>
+        <button id="showMetricsPage" class="page-tab" type="button" aria-controls="metricsPage">SOC metrics</button>
       </div>
     </div>
-    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Info">
-      <button id="showInfoPage" class="page-tab active" type="button" role="tab" aria-selected="true" aria-controls="infoPage"><span>Info</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
-    </div>
-    <div class="side-item" data-group="onboarding">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Onboarding</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Onboarding pages">
-        <button id="showAssessmentsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="assessmentsPage">Assessments</button>
-        <button id="showTaxonomyPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="taxonomyPage">Onboard taxonomy</button>
-        <button id="showTaxSunburstPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="taxSunburstPage">Onboard taxonomy sunburst</button>
-        <button id="showOnboardingPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="onboardingPage">Onboarding flow</button>
-        <button id="showObjectTaxonomyPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="objectTaxonomyPage">Splunk object taxonomy</button>
-        <button id="showSotSunburstPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="sotSunburstPage">Splunk object taxonomy sunburst</button>
+    <div class="side-item" data-group="splunkref">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Splunk reference</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Splunk reference">
+        <button id="showConfigFileReferencesPage" class="page-tab" type="button" aria-controls="configFileReferences">Configuration files</button>
+        <button id="showDataPipelinePage" class="page-tab" type="button" aria-controls="dataPipelinePage">Data pipeline</button>
+        <button id="showNetworkReferencePage" class="page-tab" type="button" aria-controls="networkReferenceSection">Splunk ports &amp; flows</button>
+        <button id="showPortsMatrixPage" class="page-tab" type="button" aria-controls="portsMatrixPage">Component ports matrix</button>
+        <button id="showRolesPage" class="page-tab" type="button" aria-controls="rolesSection">Roles &amp; capabilities</button>
+        <button id="showSplunkApiPage" class="page-tab" type="button" aria-controls="splunkApiPage">REST API</button>
+        <button id="showSplunkBinPage" class="page-tab" type="button" aria-controls="splunkBinSection">CLI commands</button>
+        <button id="showSplunkTimezonePage" class="page-tab" type="button" aria-controls="splunkTimezoneSection">Time zones</button>
       </div>
     </div>
-    <div class="side-item" data-group="reference">
-      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Reference</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
-      <div class="side-sub" role="tablist" aria-orientation="vertical" aria-label="Reference pages">
-        <button id="showAssessmentMethodsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="assessmentMethods">Assessment methodologies</button>
-        <button id="showConceptDefinitionsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="conceptDefinitions">Concepts &amp; definitions</button>
-        <button id="showConfigFileReferencesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="configFileReferences">Configuration file reference</button>
-        <button id="showDataPipelinePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="dataPipelinePage">Data pipeline</button>
-        <button id="showCataloguePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="cataloguePage">Data source catalogue</button>
-        <button id="showCmeiPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="cmeiPage">Framework</button>
-        <button id="showFrameworkOverviewPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="frameworkOverview">Framework overview</button>
-        <button id="showHealthChecksPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="healthChecksPage">Health checks table</button>
-        <button id="showLogAssessmentLifecyclePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</button>
-        <button id="showLoggingPatternAdvisorPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="loggingPatternAdvisorPage">Logging pattern advisor</button>
-        <button id="showPatternsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="patternsPage">Logging patterns table</button>
-        <button id="showNamingConventionPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="namingConventionSection">Naming convention</button>
-        <button id="showNetworkReferencePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="networkReferenceSection">Network reference</button>
-        <button id="showPortsMatrixPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="portsMatrixPage">Ports matrix</button>
-        <button id="showPromptLibraryPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="promptLibraryPage">Prompt library</button>
-        <button id="showQuestionsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="questionsSection">Questions</button>
-        <button id="showRolesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="rolesSection">Roles</button>
-        <button id="showSplunkApiPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkApiPage">Splunk API</button>
-        <button id="showSplunkBinPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkBinSection">Splunk bin</button>
-        <button id="showSplunkTimezonePage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="splunkTimezoneSection">Splunk timezone</button>
-        <button id="showStandardsReferencesPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="standardsReferences">Standards &amp; references</button>
+    <div class="side-item" data-group="framework">
+      <button type="button" class="side-group-trigger" aria-expanded="false"><span>Framework &amp; methods</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
+      <div class="side-sub" role="group" aria-label="Framework &amp; methods">
+        <button id="showReferenceArticlesPage" class="page-tab" type="button" aria-controls="referencePage">Reference articles</button>
+        <button id="showCmeiPage" class="page-tab" type="button" aria-controls="cmeiPage">Monitoring effectiveness framework</button>
+        <button id="showFrameworkOverviewPage" class="page-tab" type="button" aria-controls="frameworkOverview">Framework overview</button>
+        <button id="showAssessmentMethodsPage" class="page-tab" type="button" aria-controls="assessmentMethods">Assessment methodologies</button>
+        <button id="showLogAssessmentLifecyclePage" class="page-tab" type="button" aria-controls="logAssessmentLifecyclePage">Log assessment lifecycle</button>
+        <button id="showConceptDefinitionsPage" class="page-tab" type="button" aria-controls="conceptDefinitions">Concepts &amp; definitions</button>
+        <button id="showNamingConventionPage" class="page-tab" type="button" aria-controls="namingConventionSection">Naming convention</button>
+        <button id="showStandardsReferencesPage" class="page-tab" type="button" aria-controls="standardsReferences">Standards &amp; references</button>
+        <button id="showPromptLibraryPage" class="page-tab" type="button" aria-controls="promptLibraryPage">Prompt library</button>
+        <button id="showQuestionsPage" class="page-tab" type="button" aria-controls="questionsSection">CISA logging questions</button>
       </div>
+    </div>
+    <div class="side-item side-single">
+      <button id="showExternalToolsPage" class="page-tab" type="button" aria-controls="externalToolsPage"><span>Companion tools</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
     </div>
   </nav>
   <div class="app-content">
@@ -5321,7 +5563,7 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
   <div class="print-header" id="printHeader" aria-hidden="true"></div>
   <nav class="app-breadcrumb" id="appBreadcrumb" aria-label="Breadcrumb"></nav>
 
-  <section id="infoPage" class="page-view info-page" role="tabpanel" aria-labelledby="showInfoPage">
+  <section id="infoPage" class="page-view info-page" aria-labelledby="showInfoPage">
     <div class="info-hero">
       <div class="info-hero-layout">
         <div>
@@ -5392,7 +5634,7 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
   </section>
 
 
-  <section id="onboardingPage" class="page-view" role="tabpanel" aria-labelledby="showOnboardingPage" hidden>
+  <section id="onboardingPage" class="page-view" aria-labelledby="showOnboardingPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Log onboarding lifecycle</div>
       <h2>Onboarding flow, end to end</h2>
@@ -5938,7 +6180,7 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
   </section>
 
 
-  <section id="referencePage" class="page-view reference-page" role="tabpanel" aria-label="Detailed reference" hidden>
+  <section id="referencePage" class="page-view reference-page" aria-label="Detailed reference" hidden>
     <div id="referenceIndexView">
     <div class="reference-hero">
       <div class="eyebrow">Framework reference</div>
@@ -11678,7 +11920,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </section>
     </article>
   </section>
-<section id="dataPipelinePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showDataPipelinePage" hidden>
+<section id="dataPipelinePage" class="page-view reference-page" aria-labelledby="showDataPipelinePage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Splunk platform</div>
@@ -11739,7 +11981,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
         </table>
       </div>
     </section>
-<section id="frameworkOverview" class="page-view reference-page" role="tabpanel" aria-labelledby="showFrameworkOverviewPage" hidden>
+<section id="frameworkOverview" class="page-view reference-page" aria-labelledby="showFrameworkOverviewPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · How the framework fits together</div>
@@ -11757,7 +11999,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <p class="framework-more">Read more: <button type="button" data-info-page="refConceptDefinitions">Concepts &amp; definitions</button> · <button type="button" data-info-page="refAssessmentMethods">Assessment methodologies</button> · <button type="button" data-info-page="refStandardsReferences">Standards &amp; references</button></p>
     </section>
-<section id="conceptDefinitions" class="page-view reference-page" role="tabpanel" aria-labelledby="showConceptDefinitionsPage" hidden>
+<section id="conceptDefinitions" class="page-view reference-page" aria-labelledby="showConceptDefinitionsPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Glossary</div>
@@ -11775,7 +12017,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       <div id="conceptGrid" class="concept-grid"></div>
       <div id="conceptEmpty" class="reference-empty" hidden>No concepts match the current search.</div>
     </section>
-<section id="assessmentMethods" class="page-view reference-page" role="tabpanel" aria-labelledby="showAssessmentMethodsPage" hidden>
+<section id="assessmentMethods" class="page-view reference-page" aria-labelledby="showAssessmentMethodsPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Scoring tools</div>
@@ -11798,7 +12040,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <div id="assessmentMethodsEmpty" class="reference-empty" hidden>No assessment methodologies match the current search.</div>
     </section>
-<section id="standardsReferences" class="page-view reference-page" role="tabpanel" aria-labelledby="showStandardsReferencesPage" hidden>
+<section id="standardsReferences" class="page-view reference-page" aria-labelledby="showStandardsReferencesPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Authoritative sources</div>
@@ -11828,7 +12070,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
       </div>
       <div id="standardsReferencesEmpty" class="reference-empty" hidden>No standards &amp; references match the current search.</div>
     </section>
-<section id="configFileReferences" class="page-view reference-page" role="tabpanel" aria-labelledby="showConfigFileReferencesPage" hidden>
+<section id="configFileReferences" class="page-view reference-page" aria-labelledby="showConfigFileReferencesPage" hidden>
       <div class="patterns-hero">
         <div>
           <div class="eyebrow">Reference · Splunk platform configuration</div>
@@ -11990,7 +12232,7 @@ LOOKUP-severity = severity_lookup status_code OUTPUT severity</pre><p>This maps 
         </div>
       </div>
     </section>
-<section id="networkReferenceSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showNetworkReferencePage" hidden>
+<section id="networkReferenceSection" class="page-view reference-page" aria-labelledby="showNetworkReferencePage" hidden>
   <div class="view-tabs" role="tablist">
     <button type="button" id="netRefShowPortsView" class="active" role="tab" aria-selected="true" aria-controls="netRefPortsPanel">Ports</button>
     <button type="button" id="netRefShowFlowsView" role="tab" aria-selected="false" aria-controls="netRefFlowsPanel">Flow Matrix</button>
@@ -12162,7 +12404,7 @@ INGEST PROCESSOR
     </div>
   </section>
   </section>
-<section id="rolesSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showRolesPage" hidden>
+<section id="rolesSection" class="page-view reference-page" aria-labelledby="showRolesPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Access &amp; Capability reference</div>
@@ -12341,7 +12583,7 @@ INGEST PROCESSOR
       </details>
     </div>
   </section>
-<section id="splunkBinSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkBinPage" hidden>
+<section id="splunkBinSection" class="page-view reference-page" aria-labelledby="showSplunkBinPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Operational reference</div>
@@ -12402,7 +12644,7 @@ INGEST PROCESSOR
           </tbody></table></div>
     </div>
   </section>
-<section id="splunkTimezoneSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkTimezonePage" hidden>
+<section id="splunkTimezoneSection" class="page-view reference-page" aria-labelledby="showSplunkTimezonePage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Operational reference</div>
@@ -12460,7 +12702,7 @@ INGEST PROCESSOR
       <p class="tz-source">Official reference: <a href="https://help.splunk.com/en/?resourceId=Splunk_Data_Applytimezoneoffsetstotimestamps" target="_blank" rel="noopener noreferrer">Specify time zones for timestamps</a> (Splunk Docs).</p>
     </section>
   </section>
-<section id="logAssessmentLifecyclePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showLogAssessmentLifecyclePage" hidden>
+<section id="logAssessmentLifecyclePage" class="page-view reference-page" aria-labelledby="showLogAssessmentLifecyclePage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Assessment reference</div>
@@ -12508,7 +12750,7 @@ INGEST PROCESSOR
     <div class="lal-banner"><span>&#128161; The Log Assessment Framework establishes the evidence base for every decision.</span><span>Consistent application ensures reliable, valuable and operationally effective logging.</span></div>
     <p class="lal-note">Domain numbering follows the source diagram, which numbers the domains 1&ndash;9 and 11 and leaves Line Analysis unnumbered (shown as &ldquo;8?&rdquo;). Which domains feed which output items is indicative.</p>
   </section>
-<section id="questionsSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showQuestionsPage" hidden>
+<section id="questionsSection" class="page-view reference-page" aria-labelledby="showQuestionsPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference</div>
@@ -12550,7 +12792,7 @@ INGEST PROCESSOR
 
 
 
-  <section id="assessmentsPage" class="page-view assessments-page" role="tabpanel" aria-labelledby="showAssessmentsPage" hidden>
+  <section id="assessmentsPage" class="page-view assessments-page" aria-labelledby="showAssessmentsPage" hidden>
     <div class="assessments-hero">
       <div class="eyebrow">Assessment centre</div>
       <h2>Logging Assessment Hub</h2>
@@ -12650,7 +12892,7 @@ INGEST PROCESSOR
   </section>
 
 
-  <section id="sizingCalculatorPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showSizingPage" hidden>
+  <section id="sizingCalculatorPage" class="page-view reference-page" aria-labelledby="showSizingPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Capacity planning</div>
       <h2>Splunk Index Sizing Calculator</h2>
@@ -12713,11 +12955,11 @@ INGEST PROCESSOR
       </div>
     </section>
 
-    <div class="method-actions"><button id="calculateIndexSizing" type="button">Calculate</button></div>
+    <p class="sizing-live-note">Results update as you change the values.</p>
     <div id="sizingCalculatorResult" class="sizing-result" aria-live="polite"></div>
   </section>
 
-  <section id="s3CalcPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showS3CalcPage" hidden>
+  <section id="s3CalcPage" class="page-view reference-page" aria-labelledby="showS3CalcPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Cost &amp; capacity planning</div>
       <h2>Splunk Cloud &rarr; Ingest Processor &rarr; Amazon S3 &rarr; Federated Search Cost &amp; Size Calculator</h2>
@@ -13254,7 +13496,7 @@ INGEST PROCESSOR
   </section>
 
 
-  <section id="promptLibraryPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showPromptLibraryPage" hidden>
+  <section id="promptLibraryPage" class="page-view reference-page" aria-labelledby="showPromptLibraryPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Reusable AI analysis</div>
       <h2>Prompt library</h2>
@@ -17083,7 +17325,7 @@ E. Assumptions and unresolved inputs</pre>
 
 
 
-  <section id="cmeiPage" class="page-view cmei-page" role="tabpanel" aria-labelledby="showCmeiPage" hidden>
+  <section id="cmeiPage" class="page-view cmei-page" aria-labelledby="showCmeiPage" hidden>
     <div class="cmei-hero">
       <div class="cmei-hero-content">
         <div class="eyebrow">Cyber monitoring framework</div>
@@ -17163,7 +17405,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="taxonomyPage" class="page-view" role="tabpanel" aria-labelledby="showTaxonomyPage" hidden>
+  <section id="taxonomyPage" class="page-view" aria-labelledby="showTaxonomyPage" hidden>
   <div class="patterns-hero">
         <div>
           <div class="eyebrow">Onboarding · TAX records</div>
@@ -17197,6 +17439,7 @@ E. Assumptions and unresolved inputs</pre>
     <button type="button" id="taxShowTreeView" class="active" role="tab" aria-selected="true" aria-controls="taxTreeViewPanel">Tree Explorer</button>
     <button type="button" id="taxShowTableView" role="tab" aria-selected="false" aria-controls="taxTableViewPanel">Table View</button>
     <button type="button" id="taxShowRelView" role="tab" aria-selected="false" aria-controls="taxRelViewPanel">Relationships</button>
+    <button type="button" role="tab" aria-selected="false" data-go-page="taxSunburst">Sunburst</button>
   </div>
   <div class="layout">
     <div>
@@ -17256,13 +17499,19 @@ E. Assumptions and unresolved inputs</pre>
   </div>
   </section>
 
-  <section id="taxSunburstPage" class="page-view" role="tabpanel" aria-labelledby="showTaxSunburstPage" hidden>
+  <section id="taxSunburstPage" class="page-view" aria-label="Onboard taxonomy sunburst" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Onboarding · TAX records</div>
         <h2>Onboard taxonomy sunburst</h2>
         <p>The onboard taxonomy as rings: its seven domains at the centre, then each level of terms outwards, from platform and ownership through collection, parsing, detection and lifecycle. Size the arcs by the terms at the ends of their branches, or by the current records classified beneath them. Click an arc to zoom in to it, and click the arc in the centre to zoom back out; the panel beside the chart lists the same rings, so you can also move through it from the keyboard. For a term's full record, open it in the <a href="#taxonomy">Onboard taxonomy</a>.</p>
       </div>
+    </div>
+    <div class="view-tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowTreeView">Tree Explorer</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowTableView">Table View</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowRelView">Relationships</button>
+      <button type="button" class="active" role="tab" aria-selected="true" aria-current="page">Sunburst</button>
     </div>
 
     <div class="sb-controls">
@@ -17302,7 +17551,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="objectTaxonomyPage" class="page-view" role="tabpanel" aria-labelledby="showObjectTaxonomyPage" hidden>
+  <section id="objectTaxonomyPage" class="page-view" aria-labelledby="showObjectTaxonomyPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference · Splunk Object Taxonomy (SOT)</div>
@@ -17315,6 +17564,7 @@ E. Assumptions and unresolved inputs</pre>
       <button type="button" id="sotShowTreeView" class="active" role="tab" aria-selected="true" aria-controls="sotTreeViewPanel">Tree Explorer</button>
       <button type="button" id="sotShowTableView" role="tab" aria-selected="false" aria-controls="sotTableViewPanel">Table View</button>
       <button type="button" id="sotShowRelView" role="tab" aria-selected="false" aria-controls="sotRelViewPanel">Relationships</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="sotSunburst">Sunburst</button>
     </div>
 
     <div class="sot-stats-bar" id="sotStatsBar" aria-live="polite"></div>
@@ -17405,13 +17655,19 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="sotSunburstPage" class="page-view" role="tabpanel" aria-labelledby="showSotSunburstPage" hidden>
+  <section id="sotSunburstPage" class="page-view" aria-label="Splunk object taxonomy sunburst" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Reference · Splunk Object Taxonomy (SOT)</div>
         <h2>Splunk object taxonomy sunburst</h2>
         <p>The whole Splunk object taxonomy as rings: the 14 domains at the centre, then their classes, subclasses and objects, with an object's components (such as a Response Plan's phases and tasks) on the outside. Each arc's size is the number of objects beneath it. Click an arc to zoom in to it, and click the arc in the centre to zoom back out; the panel beside the chart lists the same rings, so you can also move through it from the keyboard. For every attribute of an object, open it in the <a href="#object-taxonomy">Tree Explorer</a>.</p>
       </div>
+    </div>
+    <div class="view-tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowTreeView">Tree Explorer</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowTableView">Table View</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowRelView">Relationships</button>
+      <button type="button" class="active" role="tab" aria-selected="true" aria-current="page">Sunburst</button>
     </div>
 
     <div class="sb-controls">
@@ -17444,7 +17700,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="assurancePage" class="page-view assurance-page" role="tabpanel" aria-label="Data source assurance" hidden>
+  <section id="assurancePage" class="page-view assurance-page" aria-label="Data source assurance" hidden>
     <div class="assurance-hero">
       <div>
         <div class="eyebrow">Lifecycle, Assurance &amp; Dependency · TAX-06.03.02</div>
@@ -17508,7 +17764,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="viabilityPage" class="page-view viability-page" role="tabpanel" aria-label="Viability assessment" hidden>
+  <section id="viabilityPage" class="page-view viability-page" aria-label="Viability assessment" hidden>
     <div class="viability-hero">
       <div>
         <div class="eyebrow">Lifecycle, Assurance &amp; Dependency · TAX-06.01.02</div>
@@ -17527,8 +17783,10 @@ E. Assumptions and unresolved inputs</pre>
           <p>Enter consultation findings to calculate the viability score, question-based security value, question-based technical readiness, question-based operational assurance, supportability impact, reverse-engineering trigger, transport/ingestion complexity, data formatting/parsing complexity, log volume/EPS complexity, analytics/use-case mapping complexity, engineering complexity, implementation effort and recommended next action before detailed design.</p>
         </div>
         <div class="button-group">
-          <button id="resetViabilityCalculator" type="button">Reset calculator</button>
-          <button id="exportViabilityCalculator" class="primary-button" type="button">Export result CSV</button>
+          <button id="fillTypicalViabilityAnswers" type="button" title="Fills every unanswered question with a typical mid-range answer, for a quick estimate">Fill typical answers</button>
+          <button id="resetViabilityCalculator" type="button">Clear answers</button>
+          <button id="exportViabilityCalculator" class="primary-button" type="button" aria-describedby="viabilityExportHint">Export this assessment (CSV)</button>
+          <span id="viabilityExportHint" class="calc-export-hint">Available when every question has an answer.</span>
         </div>
       </div>
       <div class="viability-calculator-body">
@@ -17565,26 +17823,26 @@ E. Assumptions and unresolved inputs</pre>
             <span id="calcOperationalAssuranceOut" class="calc-output calculated">Calculated from questions</span>
             <span id="calcOperationalAssuranceNote" class="calc-readiness-note">Answer the operational assurance questions below. N/A answers are excluded.</span>
           </div>
-          <details class="calc-section calc-question-section">
+          <details class="calc-section calc-question-section" open>
             <summary><span>Security value questions</span><span class="calc-section-summary-meta">15 scored questions</span></summary>
             <fieldset class="calc-section-body">
             <p class="calc-section-intro">These answers calculate the Security Value percentage. Use High/confirmed only when the source has clear business, detection, compliance or incident-response value; use Low/unknown when the value is assumed or not yet proven.</p>
             <div class="calc-question-grid">
-              <div class="calc-field"><label for="calcSecUseCase">Approved security / business use case</label><select id="calcSecUseCase"><option value="3">Approved use case or business requirement</option><option value="2" selected>Use case identified, approval pending</option><option value="1">Potential use case only</option><option value="0">No clear use case</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecLogCoverage">Log coverage for the use case</label><select id="calcSecLogCoverage"><option value="3">Required event coverage confirmed</option><option value="2" selected>Key event coverage likely</option><option value="1">Partial or narrow coverage</option><option value="0">Events do not support the use case</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecDetectionValue">Detection engineering value</label><select id="calcSecDetectionValue"><option value="3">High-value detections enabled</option><option value="2" selected>Useful detections likely</option><option value="1">Limited detection value</option><option value="0">No detection value identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecComplianceValue">Compliance / audit requirement</label><select id="calcSecComplianceValue"><option value="3">Mandatory compliance or audit requirement</option><option value="2" selected>Supports compliance or audit evidence</option><option value="1">Minor compliance benefit</option><option value="0">No compliance driver</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecIncidentResponse">Incident-response value</label><select id="calcSecIncidentResponse"><option value="3">Critical for investigation and response</option><option value="2" selected>Useful during investigations</option><option value="1">Occasional investigation value</option><option value="0">No response value identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecPlatformCriticality">Platform / asset criticality</label><select id="calcSecPlatformCriticality"><option value="3">Crown-jewel or critical platform</option><option value="2" selected>Important production platform</option><option value="1">Low criticality or non-production</option><option value="0">Not important to monitoring scope</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecIdentityAssetContext">Identity / asset context</label><select id="calcSecIdentityAssetContext"><option value="3">Strong identity, asset or privileged activity context</option><option value="2" selected>Useful identity or asset context</option><option value="1">Limited context</option><option value="0">No useful context</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecThreatRelevance">Threat scenario relevance</label><select id="calcSecThreatRelevance"><option value="3">Maps to priority threats / ATT&amp;CK techniques</option><option value="2" selected>Maps to known security scenarios</option><option value="1">Weak or indirect mapping</option><option value="0">No threat relevance identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecUniqueness">Uniqueness / gap closure</label><select id="calcSecUniqueness"><option value="3">Fills a major telemetry gap</option><option value="2" selected>Improves existing coverage</option><option value="1">Mostly duplicates existing telemetry</option><option value="0">Fully duplicated or unnecessary</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecActionability">SOC actionability</label><select id="calcSecActionability"><option value="3">Events support clear triage/action</option><option value="2" selected>Likely actionable with enrichment</option><option value="1">Low actionability without major work</option><option value="0">Not actionable</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAdminConfigEvents">Admin / configuration events</label><select id="calcSecAdminConfigEvents"><option value="3">Admin and config-change events available</option><option value="2" selected>Some admin/config events available</option><option value="1">Limited administrative visibility</option><option value="0">No admin/config visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAuthAccessEvents">Authentication / access events</label><select id="calcSecAuthAccessEvents"><option value="3">Authentication and access events available</option><option value="2" selected>Partial access visibility</option><option value="1">Limited access indicators only</option><option value="0">No access visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAlertSeverityEvents">Security alerts / severity</label><select id="calcSecAlertSeverityEvents"><option value="3">Native alerts and useful severity available</option><option value="2" selected>Alerts or severity mostly usable</option><option value="1">Low-fidelity alerts only</option><option value="0">No alert/severity value</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecRetentionForensics">Retention / forensic value</label><select id="calcSecRetentionForensics"><option value="3">High forensic and historical value</option><option value="2" selected>Useful for lookback/investigation</option><option value="1">Short-lived or niche value</option><option value="0">No retained investigation value</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecStakeholderPriority">Stakeholder priority</label><select id="calcSecStakeholderPriority"><option value="3">High-priority stakeholder demand</option><option value="2" selected>Stakeholder interest confirmed</option><option value="1">Low priority or optional</option><option value="0">No stakeholder demand</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecUseCase">Approved security / business use case</label><select id="calcSecUseCase" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Approved use case or business requirement</option><option value="2">Use case identified, approval pending</option><option value="1">Potential use case only</option><option value="0">No clear use case</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecLogCoverage">Log coverage for the use case</label><select id="calcSecLogCoverage" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Required event coverage confirmed</option><option value="2">Key event coverage likely</option><option value="1">Partial or narrow coverage</option><option value="0">Events do not support the use case</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecDetectionValue">Detection engineering value</label><select id="calcSecDetectionValue" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High-value detections enabled</option><option value="2">Useful detections likely</option><option value="1">Limited detection value</option><option value="0">No detection value identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecComplianceValue">Compliance / audit requirement</label><select id="calcSecComplianceValue" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Mandatory compliance or audit requirement</option><option value="2">Supports compliance or audit evidence</option><option value="1">Minor compliance benefit</option><option value="0">No compliance driver</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecIncidentResponse">Incident-response value</label><select id="calcSecIncidentResponse" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Critical for investigation and response</option><option value="2">Useful during investigations</option><option value="1">Occasional investigation value</option><option value="0">No response value identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecPlatformCriticality">Platform / asset criticality</label><select id="calcSecPlatformCriticality" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Crown-jewel or critical platform</option><option value="2">Important production platform</option><option value="1">Low criticality or non-production</option><option value="0">Not important to monitoring scope</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecIdentityAssetContext">Identity / asset context</label><select id="calcSecIdentityAssetContext" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Strong identity, asset or privileged activity context</option><option value="2">Useful identity or asset context</option><option value="1">Limited context</option><option value="0">No useful context</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecThreatRelevance">Threat scenario relevance</label><select id="calcSecThreatRelevance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Maps to priority threats / ATT&amp;CK techniques</option><option value="2">Maps to known security scenarios</option><option value="1">Weak or indirect mapping</option><option value="0">No threat relevance identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecUniqueness">Uniqueness / gap closure</label><select id="calcSecUniqueness" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Fills a major telemetry gap</option><option value="2">Improves existing coverage</option><option value="1">Mostly duplicates existing telemetry</option><option value="0">Fully duplicated or unnecessary</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecActionability">SOC actionability</label><select id="calcSecActionability" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Events support clear triage/action</option><option value="2">Likely actionable with enrichment</option><option value="1">Low actionability without major work</option><option value="0">Not actionable</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAdminConfigEvents">Admin / configuration events</label><select id="calcSecAdminConfigEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Admin and config-change events available</option><option value="2">Some admin/config events available</option><option value="1">Limited administrative visibility</option><option value="0">No admin/config visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAuthAccessEvents">Authentication / access events</label><select id="calcSecAuthAccessEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Authentication and access events available</option><option value="2">Partial access visibility</option><option value="1">Limited access indicators only</option><option value="0">No access visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAlertSeverityEvents">Security alerts / severity</label><select id="calcSecAlertSeverityEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Native alerts and useful severity available</option><option value="2">Alerts or severity mostly usable</option><option value="1">Low-fidelity alerts only</option><option value="0">No alert/severity value</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecRetentionForensics">Retention / forensic value</label><select id="calcSecRetentionForensics" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High forensic and historical value</option><option value="2">Useful for lookback/investigation</option><option value="1">Short-lived or niche value</option><option value="0">No retained investigation value</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecStakeholderPriority">Stakeholder priority</label><select id="calcSecStakeholderPriority" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High-priority stakeholder demand</option><option value="2">Stakeholder interest confirmed</option><option value="1">Low priority or optional</option><option value="0">No stakeholder demand</option><option value="na">N/A</option></select></div>
             </div>
           </fieldset>
           </details>
@@ -17595,7 +17853,7 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field">
             <label for="calcCustomRequired">Is a custom solution required?</label><span class="calc-help">Select Yes when the source cannot use a certified TA, supported API input, standard syslog/agent path, or other repeatable ingestion method.</span>
-            <select id="calcCustomRequired">
+            <select id="calcCustomRequired" data-typical="No" class="calc-question-select"><option value="">Not answered</option>
               <option value="No">No — standard supported onboarding path is expected</option>
               <option value="Yes">Yes — custom script, parser, add-on or routing logic is required</option>
               <option value="Unknown">Unknown — not enough evidence to determine yet</option>
@@ -17603,7 +17861,7 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcCustomType">Custom or integration approach</label><span class="calc-help">Describe the likely build path, such as supported add-on/API, custom REST polling, custom parser, routing logic, or still to be confirmed.</span>
-            <select id="calcCustomType">
+            <select id="calcCustomType" data-typical="None required" class="calc-question-select"><option value="">Not answered</option>
               <option value="None required">None required — certified TA, supported connector or standard path should be enough</option>
               <option value="Supported add-on or API input">Supported add-on or API input — packaged or repeatable ingestion path exists</option>
               <option value="Custom REST/API polling script">Custom REST/API polling script — build polling, pagination, checkpointing and retries</option>
@@ -17612,7 +17870,7 @@ E. Assumptions and unresolved inputs</pre>
               <option value="To be confirmed">To be confirmed — integration approach is not yet known</option>
             </select>
           </div>
-              <div class="calc-field"><label for="calcDocumentation">Documentation availability &amp; accessibility</label><span class="calc-help">Assess whether product, API, audit-log and integration documentation is easy to access, current, searchable and usable by the onboarding team.</span><select id="calcDocumentation">
+              <div class="calc-field"><label for="calcDocumentation">Documentation availability &amp; accessibility</label><span class="calc-help">Assess whether product, API, audit-log and integration documentation is easy to access, current, searchable and usable by the onboarding team.</span><select id="calcDocumentation" data-typical="Exceptional" class="calc-question-select"><option value="">Not answered</option>
                 <option value="Exceptional">Exceptional: Publicly hosted or instant SSO access. 24/7 uptime. Fully searchable index.</option>
                 <option value="Good">Good: Access requires a quick login portal. Minor downtime or slow search indexing. Formats are standard.</option>
                 <option value="Fair">Fair: Kept behind a manual gate. Must email an account manager for copies. Documents are heavily restricted.</option>
@@ -17621,7 +17879,7 @@ E. Assumptions and unresolved inputs</pre>
               </select></div>
               <div class="calc-field">
             <label for="calcSchemaDiscovery">Data schema availability &amp; accessibility</label><span class="calc-help">Assess whether field dictionaries, API schemas, table layouts, object relationships, data types and constraints are documented and accessible.</span>
-            <select id="calcSchemaDiscovery">
+            <select id="calcSchemaDiscovery" data-typical="Exceptional" class="calc-question-select"><option value="">Not answered</option>
               <option value="Exceptional">Exceptional: Publicly hosted or instant SSO access. 24/7 uptime. Complete, live, machine-readable schemas (Swagger/GraphQL). Every table, field, data type, relationship, and constraint is fully documented in a data dictionary.</option>
               <option value="Good">Good: Mostly complete with fast access. Minor gaps in edge-case fields, but core objects and tables are fully mapped. Available via static documentation portals with standard formatting.</option>
               <option value="Fair">Fair: Partially complete and gated access. Must request diagrams manually. Core fields exist, but metadata (data types, lengths, nullability rules) is missing or vague.</option>
@@ -17631,7 +17889,7 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcSampleEvents">Sample events available for validation</label><span class="calc-help">Use Yes only when real or representative raw events are available for parsing, timestamp, field, CIM and detection validation.</span>
-            <select id="calcSampleEvents">
+            <select id="calcSampleEvents" data-typical="Yes" class="calc-question-select"><option value="">Not answered</option>
               <option value="Yes">Yes — real or representative raw events are available</option>
               <option value="Partial">Partial — limited samples or only screenshots/examples available</option>
               <option value="No">No — no usable sample events available yet</option>
@@ -17639,113 +17897,113 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcVolumeKnown">EPS / volume estimate confidence</label><span class="calc-help">Assess whether expected EPS, daily GB, peak bursts and retention/cost impact are known enough for sizing and approval.</span>
-            <select id="calcVolumeKnown">
+            <select id="calcVolumeKnown" data-typical="Estimate" class="calc-question-select"><option value="">Not answered</option>
               <option value="Known">Known — EPS, daily GB and peak volume are measured or approved</option>
-              <option value="Estimate" selected>Estimate — rough volume is available but needs validation</option>
+              <option value="Estimate">Estimate — rough volume is available but needs validation</option>
               <option value="Unknown">Unknown — EPS, daily GB or peak volume is not known</option>
             </select>
           </div>
-              <div class="calc-field"><label for="calcTechIntegrationPath">Source integration or export path</label><span class="calc-help">Can the source reliably send, expose or export the required logs through a supported connector, API, syslog, database or file path?</span><select id="calcTechIntegrationPath">
+              <div class="calc-field"><label for="calcTechIntegrationPath">Source integration or export path</label><span class="calc-help">Can the source reliably send, expose or export the required logs through a supported connector, API, syslog, database or file path?</span><select id="calcTechIntegrationPath" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Confirmed supported path — connector/API/export/syslog route is proven and approved</option>
-              <option value="2" selected>Viable path identified — likely route known but validation or approval remains</option>
+              <option value="2">Viable path identified — likely route known but validation or approval remains</option>
               <option value="1">Candidate path only — feasibility still needs proof</option>
               <option value="0">Unknown or no viable path — no confirmed way to collect the logs</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechSupportPath">Splunk / vendor support path</label><span class="calc-help">Indicates whether onboarding can use a certified Splunk TA, a standard vendor export/API, a custom integration, or no known supported path.</span><select id="calcTechSupportPath">
+              <div class="calc-field"><label for="calcTechSupportPath">Splunk / vendor support path</label><span class="calc-help">Indicates whether onboarding can use a certified Splunk TA, a standard vendor export/API, a custom integration, or no known supported path.</span><select id="calcTechSupportPath" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Certified TA available — prebuilt Splunk Technology Add-on or supported connector exists</option>
-              <option value="2" selected>API/export ingest — standard path exists but onboarding build is required</option>
+              <option value="2">API/export ingest — standard path exists but onboarding build is required</option>
               <option value="1">Custom integration only — bespoke script, modular input, parser or routing required</option>
               <option value="0">No supported path / unknown — not viable yet or not assessed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechLogLocation">Log location and access</label><span class="calc-help">Do we know where the events live, which event types are needed, and whether the collection account or collector can access them?</span><select id="calcTechLogLocation">
+              <div class="calc-field"><label for="calcTechLogLocation">Log location and access</label><span class="calc-help">Do we know where the events live, which event types are needed, and whether the collection account or collector can access them?</span><select id="calcTechLogLocation" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Confirmed and accessible — event location and access path are proven</option>
-              <option value="2" selected>Known, access pending — location is known but permission or account access remains</option>
+              <option value="2">Known, access pending — location is known but permission or account access remains</option>
               <option value="1">Likely, not proven — expected location needs validation</option>
               <option value="0">Unknown or inaccessible — events cannot yet be located or reached</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechEnablement">Log enablement and licensing</label><span class="calc-help">Confirms whether the required audit/security logs are enabled and whether any licence, plan, feature flag or subscription is required.</span><select id="calcTechEnablement">
+              <div class="calc-field"><label for="calcTechEnablement">Log enablement and licensing</label><span class="calc-help">Confirms whether the required audit/security logs are enabled and whether any licence, plan, feature flag or subscription is required.</span><select id="calcTechEnablement" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Already enabled or no change needed — required logs are already generated</option>
-              <option value="2" selected>Configuration/licence available — enablement is understood and achievable</option>
+              <option value="2">Configuration/licence available — enablement is understood and achievable</option>
               <option value="1">Dependency or approval required — vendor, platform or licensing action remains</option>
               <option value="0">Unavailable or unknown — logging cannot be enabled or status is unknown</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechPrerequisites">Source platform prerequisites</label><span class="calc-help">Checks whether required tenant IDs, subscriptions, endpoints, namespaces, database details, scopes, APIs or source-side settings are known.</span><select id="calcTechPrerequisites">
+              <div class="calc-field"><label for="calcTechPrerequisites">Source platform prerequisites</label><span class="calc-help">Checks whether required tenant IDs, subscriptions, endpoints, namespaces, database details, scopes, APIs or source-side settings are known.</span><select id="calcTechPrerequisites" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Complete — tenant IDs, endpoints, scopes, subscriptions and source settings are known</option>
-              <option value="2" selected>Mostly known — minor details still need confirmation</option>
+              <option value="2">Mostly known — minor details still need confirmation</option>
               <option value="1">Partially known — several prerequisites still need discovery</option>
               <option value="0">Unknown — prerequisite details are not available</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechAuthentication">Authentication and credential model</label><span class="calc-help">Confirms the credential method, approval path and ownership for API keys, OAuth apps, service accounts, certificates or tokens.</span><select id="calcTechAuthentication">
+              <div class="calc-field"><label for="calcTechAuthentication">Authentication and credential model</label><span class="calc-help">Confirms the credential method, approval path and ownership for API keys, OAuth apps, service accounts, certificates or tokens.</span><select id="calcTechAuthentication" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Approved service credential model — ownership, access and rotation are agreed</option>
-              <option value="2" selected>Known, approval pending — credential type is known but approval remains</option>
+              <option value="2">Known, approval pending — credential type is known but approval remains</option>
               <option value="1">Unclear or manual workaround — credential design is weak or not operationally suitable</option>
               <option value="0">Not possible or unknown — no workable authentication method confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechNetwork">Network and firewall path</label><span class="calc-help">Confirms ports, proxy, allowlists, private endpoints, routing and firewall/security-zone paths between the source, collectors and Splunk.</span><select id="calcTechNetwork">
+              <div class="calc-field"><label for="calcTechNetwork">Network and firewall path</label><span class="calc-help">Confirms ports, proxy, allowlists, private endpoints, routing and firewall/security-zone paths between the source, collectors and Splunk.</span><select id="calcTechNetwork" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Approved path available — ports, proxy, routing and firewall path are approved</option>
-              <option value="2" selected>Ports/proxy known, approval pending — network design is known but not yet approved</option>
+              <option value="2">Ports/proxy known, approval pending — network design is known but not yet approved</option>
               <option value="1">Complex or unclear path — security-zone, proxy or routing issues remain</option>
               <option value="0">Blocked or unknown — no network path is confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechEncryption">Encryption and certificate trust</label><span class="calc-help">Checks TLS, certificate chain, mTLS, CA trust, certificate ownership and whether encryption meets platform/security requirements.</span><select id="calcTechEncryption">
+              <div class="calc-field"><label for="calcTechEncryption">Encryption and certificate trust</label><span class="calc-help">Checks TLS, certificate chain, mTLS, CA trust, certificate ownership and whether encryption meets platform/security requirements.</span><select id="calcTechEncryption" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">TLS/certificates confirmed — trust chain and encryption requirements are known</option>
-              <option value="2" selected>Design known, validation pending — encryption approach needs testing</option>
+              <option value="2">Design known, validation pending — encryption approach needs testing</option>
               <option value="1">Limitations require review — certificate, TLS or trust constraints need assessment</option>
               <option value="0">Not acceptable or unknown — encryption path is not viable or not known</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechDataFormat">Raw event structure / data format</label><span class="calc-help">Describes how predictable the raw data is, such as JSON, CEF, key-value, syslog, CSV, multi-line or proprietary text.</span><select id="calcTechDataFormat">
+              <div class="calc-field"><label for="calcTechDataFormat">Raw event structure / data format</label><span class="calc-help">Describes how predictable the raw data is, such as JSON, CEF, key-value, syslog, CSV, multi-line or proprietary text.</span><select id="calcTechDataFormat" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Structured and documented — predictable JSON/CEF/key-value/schema-backed events</option>
-              <option value="2" selected>Known, parser/config required — format is understood but needs configuration</option>
+              <option value="2">Known, parser/config required — format is understood but needs configuration</option>
               <option value="1">Semi-structured or proprietary — parsing design still needs work</option>
               <option value="0">Unknown — raw event structure has not been confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechTimeQuality">Timestamp and timezone quality</label><span class="calc-help">Confirms whether event time is present, parseable, accurate, timezone-aware and not dependent on ingestion time.</span><select id="calcTechTimeQuality">
+              <div class="calc-field"><label for="calcTechTimeQuality">Timestamp and timezone quality</label><span class="calc-help">Confirms whether event time is present, parseable, accurate, timezone-aware and not dependent on ingestion time.</span><select id="calcTechTimeQuality" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Reliable timestamp and timezone — event time is present, accurate and parseable</option>
-              <option value="2" selected>Known, validation pending — expected to work but needs test events</option>
+              <option value="2">Known, validation pending — expected to work but needs test events</option>
               <option value="1">Partial or inconsistent — timestamp or timezone quality may need remediation</option>
               <option value="0">Unknown or unreliable — event time cannot be trusted yet</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechParsing">Parser and sourcetype readiness</label><span class="calc-help">Checks whether a TA, parser, sourcetype, props/transforms or field extraction approach already exists or must be created.</span><select id="calcTechParsing">
+              <div class="calc-field"><label for="calcTechParsing">Parser and sourcetype readiness</label><span class="calc-help">Checks whether a TA, parser, sourcetype, props/transforms or field extraction approach already exists or must be created.</span><select id="calcTechParsing" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Add-on/parser ready — sourcetype, props/transforms or TA already supports the events</option>
-              <option value="2" selected>Minor configuration required — parser exists but needs tuning or validation</option>
+              <option value="2">Minor configuration required — parser exists but needs tuning or validation</option>
               <option value="1">Custom parsing required — field extraction, sourcetype or transforms must be built</option>
               <option value="0">Unknown — parser or sourcetype readiness has not been assessed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechFields">Required fields known</label><span class="calc-help">Confirms the fields needed for detection, CIM, entity mapping and investigation, such as user, src, dest, action, status and object.</span><select id="calcTechFields">
+              <div class="calc-field"><label for="calcTechFields">Required fields known</label><span class="calc-help">Confirms the fields needed for detection, CIM, entity mapping and investigation, such as user, src, dest, action, status and object.</span><select id="calcTechFields" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Required fields documented — detection/CIM/investigation fields are known</option>
-              <option value="2" selected>Key fields known — core fields are known but some mapping detail remains</option>
+              <option value="2">Key fields known — core fields are known but some mapping detail remains</option>
               <option value="1">Partial field list — field coverage is incomplete</option>
               <option value="0">Unknown — required fields have not been identified</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechCim">CIM / detection mapping</label><span class="calc-help">Confirms whether fields can map to Splunk CIM or the detection schema needed by existing correlation searches and dashboards.</span><select id="calcTechCim">
+              <div class="calc-field"><label for="calcTechCim">CIM / detection mapping</label><span class="calc-help">Confirms whether fields can map to Splunk CIM or the detection schema needed by existing correlation searches and dashboards.</span><select id="calcTechCim" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">CIM/use-case mapping known — fields map to the target detection/data model</option>
-              <option value="2" selected>Partial mapping available — core mapping exists but needs validation</option>
+              <option value="2">Partial mapping available — core mapping exists but needs validation</option>
               <option value="1">Custom mapping required — normalisation or enrichment must be designed</option>
               <option value="0">Unknown — no detection/CIM/ASIM/ECS mapping exists yet</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechCapacity">Capacity and cost impact</label><span class="calc-help">Assesses whether expected storage, licence, index, retention, filtering and infrastructure impact are known and accepted.</span><select id="calcTechCapacity">
+              <div class="calc-field"><label for="calcTechCapacity">Capacity and cost impact</label><span class="calc-help">Assesses whether expected storage, licence, index, retention, filtering and infrastructure impact are known and accepted.</span><select id="calcTechCapacity" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Capacity and cost accepted — storage, licence, retention and index impact are approved</option>
-              <option value="2" selected>Estimate available — sizing exists but needs validation or approval</option>
+              <option value="2">Estimate available — sizing exists but needs validation or approval</option>
               <option value="1">Incomplete estimate — cost, storage or retention impact is only partially known</option>
               <option value="0">Unknown or unacceptable — capacity/cost impact is not viable or not known</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechRouting">Routing and architecture fit</label><span class="calc-help">Confirms the target architecture, such as direct to Splunk Cloud/on-prem, heavy forwarder, syslog server, ingest processor or security-zone intermediary.</span><select id="calcTechRouting">
+              <div class="calc-field"><label for="calcTechRouting">Routing and architecture fit</label><span class="calc-help">Confirms the target architecture, such as direct to Splunk Cloud/on-prem, heavy forwarder, syslog server, ingest processor or security-zone intermediary.</span><select id="calcTechRouting" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Architecture selected — target route, collector, index and destination are agreed</option>
-              <option value="2" selected>Candidate architecture identified — likely design exists but needs approval</option>
+              <option value="2">Candidate architecture identified — likely design exists but needs approval</option>
               <option value="1">Intermediary or route unclear — collector, processor or security-zone path is unresolved</option>
               <option value="0">No approved route — architecture is blocked or unknown</option>
               <option value="na">N/A</option>
@@ -17761,8 +18019,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcTransportIngestionMethod">Transport &amp; ingestion method</label>
-                <select id="calcTransportIngestionMethod">
-                  <option value="native-cloud" selected>Low - Native SIEM cloud-to-cloud connector / supported cloud integration</option>
+                <select id="calcTransportIngestionMethod" data-typical="native-cloud" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="native-cloud">Low - Native SIEM cloud-to-cloud connector / supported cloud integration</option>
                   <option value="standard-api">Low - Standard vendor API or supported add-on/API input</option>
                   <option value="syslog">Medium - Standard syslog over UDP/TCP/TLS</option>
                   <option value="agent">Medium - Lightweight pre-configured agent such as Splunk Universal Forwarder / Winlogbeat</option>
@@ -17787,8 +18045,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcDataFormattingParsing">Data formatting &amp; parsing method</label>
-                <select id="calcDataFormattingParsing">
-                  <option value="native-parser" selected>Low - Natively supported vendor format / SIEM add-on parser exists</option>
+                <select id="calcDataFormattingParsing" data-typical="native-parser" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="native-parser">Low - Natively supported vendor format / SIEM add-on parser exists</option>
                   <option value="structured-parser">Low - Structured JSON, CEF or LEEF with existing parser</option>
                   <option value="semi-structured-modify">Medium - Semi-structured logs requiring parser modifications</option>
                   <option value="custom-app-modify">Medium - Custom application logs where an existing parser needs changes</option>
@@ -17813,8 +18071,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcLogVolumeEpsProfile">Log volume &amp; EPS profile</label>
-                <select id="calcLogVolumeEpsProfile">
-                  <option value="low-predictable" selected>Low - Low EPS and predictable volume, such as IAM console logins</option>
+                <select id="calcLogVolumeEpsProfile" data-typical="low-predictable" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="low-predictable">Low - Low EPS and predictable volume, such as IAM console logins</option>
                   <option value="low-existing-capacity">Low - Low to moderate predictable volume with existing SIEM capacity available</option>
                   <option value="medium-fluctuating">Medium - Moderate, fluctuating volume requiring basic load balancing or filtering at the edge</option>
                   <option value="high-noisy">High - Massive or noisy dataset, such as firewall traffic, DNS query logs or endpoint EDR telemetry</option>
@@ -17837,8 +18095,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcAnalyticsUseCaseMapping">Analytics / use case mapping profile</label>
-                <select id="calcAnalyticsUseCaseMapping">
-                  <option value="compliance-storage" selected>Low - Compliance-only storage / no active alerting required</option>
+                <select id="calcAnalyticsUseCaseMapping" data-typical="compliance-storage" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="compliance-storage">Low - Compliance-only storage / no active alerting required</option>
                   <option value="ootb-vendor-rules">Low - Out-of-the-box vendor detection rules or content pack exists</option>
                   <option value="schema-mapping-existing-rules">Medium - Map custom fields to Splunk CIM, Elastic ECS or Sentinel ASIM for existing correlation rules</option>
                   <option value="custom-field-normalisation">Medium - Custom field normalisation or enrichment required before existing detections work</option>
@@ -17927,21 +18185,21 @@ E. Assumptions and unresolved inputs</pre>
             <fieldset class="calc-section-body">
             <p class="calc-section-intro">These answers calculate the Operational Assurance percentage. Use Confirmed/ready only when ownership, support and operating evidence are known; use Partial when a support assumption still needs validation.</p>
             <div class="calc-question-grid">
-              <div class="calc-field"><label for="calcOpsBusinessOwner">Business / platform owner</label><select id="calcOpsBusinessOwner"><option value="3">Named owner accountable</option><option value="2" selected>Owner identified, confirmation pending</option><option value="1">Candidate owner only</option><option value="0">Unknown or disputed</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsTechnicalOwner">Technical owner</label><select id="calcOpsTechnicalOwner"><option value="3">Named technical owner/team</option><option value="2" selected>Likely team identified</option><option value="1">Shared/unclear responsibility</option><option value="0">No technical owner</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsSupportModel">Support model</label><select id="calcOpsSupportModel"><option value="3">Support model and SLA confirmed</option><option value="2" selected>Support path identified</option><option value="1">Ad-hoc support only</option><option value="0">No support model</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsCustomSupport">Custom-solution support ownership</label><select id="calcOpsCustomSupport"><option value="3">Custom owner, repo and maintenance confirmed</option><option value="2" selected>Owner likely; handover required</option><option value="1">Temporary / consultant-owned</option><option value="0">No owner for custom solution</option><option value="na">N/A / no custom solution</option></select></div>
-              <div class="calc-field"><label for="calcOpsRunbook">Runbook / operating procedure</label><select id="calcOpsRunbook"><option value="3">Runbook exists and is current</option><option value="2" selected>Runbook can be produced</option><option value="1">Partial notes only</option><option value="0">No runbook path</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsMonitoring">Failure monitoring</label><select id="calcOpsMonitoring"><option value="3">Health checks and alerts defined</option><option value="2" selected>Monitoring approach identified</option><option value="1">Manual checking only</option><option value="0">No failure monitoring</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsDataQuality">Data-quality monitoring</label><select id="calcOpsDataQuality"><option value="3">Freshness, volume, parsing and field checks defined</option><option value="2" selected>Core checks identified</option><option value="1">Limited checks only</option><option value="0">No data-quality checks</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsCredentialRotation">Credential / certificate rotation</label><select id="calcOpsCredentialRotation"><option value="3">Rotation owner and process confirmed</option><option value="2" selected>Process known; owner pending</option><option value="1">Manual / undocumented process</option><option value="0">Unknown or unsupported</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsPrivacyCompliance">Privacy / compliance handling</label><select id="calcOpsPrivacyCompliance"><option value="3">Approved handling and access controls</option><option value="2" selected>Requirements known, approval pending</option><option value="1">Sensitive data possible; review required</option><option value="0">Unresolved compliance blocker</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsIndexRetention">Index / retention ownership</label><select id="calcOpsIndexRetention"><option value="3">Index, retention and access agreed</option><option value="2" selected>Candidate index/retention identified</option><option value="1">Retention/access unclear</option><option value="0">No destination ownership</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsChangeManagement">Change-management path</label><select id="calcOpsChangeManagement"><option value="3">Change process and approvers confirmed</option><option value="2" selected>Change path identified</option><option value="1">Informal change path</option><option value="0">Unknown change process</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsSchemaChange">Schema / API change notification</label><select id="calcOpsSchemaChange"><option value="3">Vendor/source change notifications confirmed</option><option value="2" selected>Likely notification path</option><option value="1">Manual monitoring needed</option><option value="0">No schema/API change visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsTestingAcceptance">Testing / acceptance criteria</label><select id="calcOpsTestingAcceptance"><option value="3">Acceptance criteria and test owner confirmed</option><option value="2" selected>Core criteria identified</option><option value="1">Partial testing only</option><option value="0">No acceptance criteria</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsEscalation">Escalation path</label><select id="calcOpsEscalation"><option value="3">Escalation path confirmed</option><option value="2" selected>Likely path identified</option><option value="1">Unclear / informal path</option><option value="0">No escalation path</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsOperationalHandover">Operational handover</label><select id="calcOpsOperationalHandover"><option value="3">Handover plan and accepting team confirmed</option><option value="2" selected>Handover required and planned</option><option value="1">Handover not yet planned</option><option value="0">No accepting operations team</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsBusinessOwner">Business / platform owner</label><select id="calcOpsBusinessOwner" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Named owner accountable</option><option value="2">Owner identified, confirmation pending</option><option value="1">Candidate owner only</option><option value="0">Unknown or disputed</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsTechnicalOwner">Technical owner</label><select id="calcOpsTechnicalOwner" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Named technical owner/team</option><option value="2">Likely team identified</option><option value="1">Shared/unclear responsibility</option><option value="0">No technical owner</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsSupportModel">Support model</label><select id="calcOpsSupportModel" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Support model and SLA confirmed</option><option value="2">Support path identified</option><option value="1">Ad-hoc support only</option><option value="0">No support model</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsCustomSupport">Custom-solution support ownership</label><select id="calcOpsCustomSupport" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Custom owner, repo and maintenance confirmed</option><option value="2">Owner likely; handover required</option><option value="1">Temporary / consultant-owned</option><option value="0">No owner for custom solution</option><option value="na">N/A / no custom solution</option></select></div>
+              <div class="calc-field"><label for="calcOpsRunbook">Runbook / operating procedure</label><select id="calcOpsRunbook" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Runbook exists and is current</option><option value="2">Runbook can be produced</option><option value="1">Partial notes only</option><option value="0">No runbook path</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsMonitoring">Failure monitoring</label><select id="calcOpsMonitoring" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Health checks and alerts defined</option><option value="2">Monitoring approach identified</option><option value="1">Manual checking only</option><option value="0">No failure monitoring</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsDataQuality">Data-quality monitoring</label><select id="calcOpsDataQuality" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Freshness, volume, parsing and field checks defined</option><option value="2">Core checks identified</option><option value="1">Limited checks only</option><option value="0">No data-quality checks</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsCredentialRotation">Credential / certificate rotation</label><select id="calcOpsCredentialRotation" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Rotation owner and process confirmed</option><option value="2">Process known; owner pending</option><option value="1">Manual / undocumented process</option><option value="0">Unknown or unsupported</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsPrivacyCompliance">Privacy / compliance handling</label><select id="calcOpsPrivacyCompliance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Approved handling and access controls</option><option value="2">Requirements known, approval pending</option><option value="1">Sensitive data possible; review required</option><option value="0">Unresolved compliance blocker</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsIndexRetention">Index / retention ownership</label><select id="calcOpsIndexRetention" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Index, retention and access agreed</option><option value="2">Candidate index/retention identified</option><option value="1">Retention/access unclear</option><option value="0">No destination ownership</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsChangeManagement">Change-management path</label><select id="calcOpsChangeManagement" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Change process and approvers confirmed</option><option value="2">Change path identified</option><option value="1">Informal change path</option><option value="0">Unknown change process</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsSchemaChange">Schema / API change notification</label><select id="calcOpsSchemaChange" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Vendor/source change notifications confirmed</option><option value="2">Likely notification path</option><option value="1">Manual monitoring needed</option><option value="0">No schema/API change visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsTestingAcceptance">Testing / acceptance criteria</label><select id="calcOpsTestingAcceptance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Acceptance criteria and test owner confirmed</option><option value="2">Core criteria identified</option><option value="1">Partial testing only</option><option value="0">No acceptance criteria</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsEscalation">Escalation path</label><select id="calcOpsEscalation" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Escalation path confirmed</option><option value="2">Likely path identified</option><option value="1">Unclear / informal path</option><option value="0">No escalation path</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsOperationalHandover">Operational handover</label><select id="calcOpsOperationalHandover" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Handover plan and accepting team confirmed</option><option value="2">Handover required and planned</option><option value="1">Handover not yet planned</option><option value="0">No accepting operations team</option><option value="na">N/A</option></select></div>
             </div>
           </fieldset>
           </details>
@@ -17957,8 +18215,8 @@ E. Assumptions and unresolved inputs</pre>
       <select id="viabilityReverseFilter" aria-label="Filter by reverse engineering"><option value="">Reverse engineering: all</option></select>
       <select id="viabilityOwnerFilter" aria-label="Filter by owner"><option value="">All owners</option></select>
       <div class="button-group">
-        <button id="resetViability" type="button">Reset</button>
-        <button id="exportViability" class="primary-button" type="button">Export visible CSV</button>
+        <button id="resetViability" type="button">Clear filters</button>
+        <button id="exportViability" type="button">Export filtered records (CSV)</button>
       </div>
     </div>
 
@@ -17983,7 +18241,7 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="cataloguePage" class="page-view catalogue-page" role="tabpanel" aria-labelledby="showCataloguePage" hidden>
+  <section id="cataloguePage" class="page-view catalogue-page" aria-labelledby="showCataloguePage" hidden>
     <div class="catalogue-hero">
       <div>
         <div class="eyebrow">Data Collection &amp; Routing · TAX-03.01.01</div>
@@ -18049,11 +18307,11 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="patternsPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showPatternsPage" hidden>
+  <section id="patternsPage" class="page-view patterns-page" aria-labelledby="showPatternsPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Data Collection &amp; Routing · TAX-03.02.01</div>
-        <h2>Logging Patterns Table</h2>
+        <h2>Logging Patterns</h2>
         <p>Compare all 39 governed logging patterns, including conditional port/firewall, authentication and source-platform prerequisites. Filter by destination or category, search across every field, export the visible records, or select a Pattern ID to open its full taxonomy detail. Ports shown are common defaults and must be validated against the approved local design.</p>
       </div>
       <div class="patterns-hero-actions">
@@ -18120,11 +18378,11 @@ E. Assumptions and unresolved inputs</pre>
   </section>
 
 
-  <section id="healthChecksPage" class="page-view patterns-page health-page" role="tabpanel" aria-labelledby="showHealthChecksPage" hidden>
+  <section id="healthChecksPage" class="page-view patterns-page health-page" aria-labelledby="showHealthChecksPage" hidden>
     <div class="patterns-hero health-hero">
       <div>
         <div class="eyebrow">Data Engineering &amp; Parsing · TAX-04.10.01</div>
-        <h2>Health Checks Table</h2>
+        <h2>Health Checks</h2>
         <p>Review all 678 reusable health-check templates, spanning per-input pipeline checks (event-quality, multi-host, Ingest Processor, Splunk Stream, REST/script, Universal Forwarder, osquery, Sysmon, raw TCP, syslog-server file collection, Azure Function, AWS Lambda, Heavy Forwarder and more) plus Splunk platform checks: security/upgrade-readiness (TLS, certificates, app compatibility, Python runtime), and operational health for Search Head, Indexer/Indexer Cluster, Forwarder Platform, Deployment Server, License Master, Cluster Master and Monitoring Console. Search across every field, filter by input type, category, subcategory or priority, export the visible records, or select a Test ID to open its complete taxonomy detail. Where a check's purpose matches an existing pattern in the companion <a href="https://adamliq.github.io/Splunk-spl-library/" target="_blank" rel="noopener noreferrer">Splunk SPL Library</a>, the SPL Library column links straight to that reusable query. The Personal SPL Notes column additionally flags checks that match a browser-local custom entry (personal notes, not published on the public site) by name and original source query -- shown for reference only, since no public link exists for those.</p>
       </div>
     </div>
@@ -18144,8 +18402,12 @@ E. Assumptions and unresolved inputs</pre>
         <option value="">All priorities</option>
       </select>
       <div class="button-group">
-        <button id="resetHealthTable" type="button">Reset</button>
-        <button id="exportHealthTable" class="primary-button" type="button">Export visible CSV</button>
+        <button id="resetHealthTable" type="button">Clear filters</button>
+        <details class="column-picker" id="healthColumnPicker">
+          <summary>Columns <span id="healthColumnCount"></span></summary>
+          <div class="column-picker-menu" role="group" aria-label="Show columns"></div>
+        </details>
+        <button id="exportHealthTable" class="primary-button" type="button">Export filtered checks (CSV)</button>
       </div>
     </div>
 
@@ -18156,7 +18418,7 @@ E. Assumptions and unresolved inputs</pre>
       <span class="patterns-stat"><strong id="healthInputTypeCount">58</strong> input types</span>
       <span class="patterns-stat"><strong id="healthSplLinkedCount">0</strong> linked to SPL Library</span>
       <span class="patterns-stat"><strong id="healthPersonalNotesCount">0</strong> matched in personal SPL notes</span>
-      <span class="patterns-stat"><strong>17</strong> comparison columns</span>
+      <span class="patterns-stat">Select a Test ID to see its SPL query</span>
     </div>
 
     <p class="health-scroll-hint" aria-hidden="true">&#8596; Swipe sideways to see category, priority, pass criteria, SPL Library cross-reference and more</p>
@@ -18167,9 +18429,20 @@ E. Assumptions and unresolved inputs</pre>
         <tbody id="healthTableBody"></tbody>
       </table>
     </div>
+    <dialog id="healthCheckPanel" class="side-panel" aria-labelledby="healthPanelTitle">
+      <div class="side-panel-head">
+        <div>
+          <div class="side-panel-code" id="healthPanelCode"></div>
+          <h3 id="healthPanelTitle"></h3>
+          <div class="side-panel-meta" id="healthPanelMeta"></div>
+        </div>
+        <button type="button" class="side-panel-close" id="healthPanelClose" aria-label="Close details">&times;</button>
+      </div>
+      <div class="side-panel-body" id="healthPanelBody"></div>
+    </dialog>
   </section>
 
-  <section id="portsMatrixPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showPortsMatrixPage" hidden>
+  <section id="portsMatrixPage" class="page-view patterns-page" aria-labelledby="showPortsMatrixPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Network reference</div>
@@ -18406,7 +18679,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="externalToolsPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showExternalToolsPage" hidden>
+  <section id="externalToolsPage" class="page-view reference-page" aria-labelledby="showExternalToolsPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">External resources</div>
       <h2>Companion Tools &amp; Resources</h2>
@@ -18463,7 +18736,7 @@ E. Assumptions and unresolved inputs</pre>
     </section>
   </section>
 
-  <section id="splunkApiPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showSplunkApiPage" hidden>
+  <section id="splunkApiPage" class="page-view reference-page" aria-labelledby="showSplunkApiPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Splunk REST API</div>
@@ -18508,7 +18781,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="inputCoveragePage" class="page-view reference-page" role="tabpanel" aria-labelledby="showInputCoveragePage" hidden>
+  <section id="inputCoveragePage" class="page-view reference-page" aria-labelledby="showInputCoveragePage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">Data source coverage</div>
       <h2>Input Coverage</h2>
@@ -19115,7 +19388,7 @@ E. Assumptions and unresolved inputs</pre>
     </div>
   </section>
 
-  <section id="metricsPage" class="page-view reference-page" role="tabpanel" aria-labelledby="showMetricsPage" hidden>
+  <section id="metricsPage" class="page-view reference-page" aria-labelledby="showMetricsPage" hidden>
     <div class="reference-hero">
       <div class="eyebrow">SOC Metrics</div>
       <h2>SOC Metrics Taxonomy</h2>
@@ -19184,7 +19457,7 @@ E. Assumptions and unresolved inputs</pre>
     </section>
     </div>
   </section>
-<section id="namingConventionSection" class="page-view reference-page" role="tabpanel" aria-labelledby="showNamingConventionPage" hidden>
+<section id="namingConventionSection" class="page-view reference-page" aria-labelledby="showNamingConventionPage" hidden>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Governance &amp; Compliance &middot; TAX-02.06.01</div>
@@ -19351,7 +19624,7 @@ E. Assumptions and unresolved inputs</pre>
       </section>
 </section>
 
-<section id="loggingPatternAdvisorPage" class="page-view patterns-page" role="tabpanel" aria-labelledby="showLoggingPatternAdvisorPage" hidden>
+<section id="loggingPatternAdvisorPage" class="page-view patterns-page" aria-labelledby="showLoggingPatternAdvisorPage" hidden>
   <div class="patterns-hero">
     <div>
       <div class="eyebrow">Data Collection &amp; Routing · TAX-03.02.01</div>
@@ -27194,7 +27467,10 @@ const pageTabs = {
   externalTools: document.getElementById("showExternalToolsPage"),
   splunkApi: document.getElementById("showSplunkApiPage"),
   inputCoverage: document.getElementById("showInputCoveragePage"),
-  metrics: document.getElementById("showMetricsPage")
+  metrics: document.getElementById("showMetricsPage"),
+  viability: document.getElementById("showViabilityPage"),
+  assurance: document.getElementById("showAssurancePage"),
+  reference: document.getElementById("showReferenceArticlesPage")
 };
 const pageViews = {
   info: document.getElementById("infoPage"),
@@ -27236,32 +27512,38 @@ const pageViews = {
 };
 
 const SIDEBAR_GROUP_MAP = {
-  onboarding: "onboarding", taxonomy: "onboarding", taxSunburst: "onboarding", objectTaxonomy: "onboarding", sotSunburst: "onboarding", assessments: "onboarding",
+  viability: "assess", assessments: "assess", assurance: "assess", onboarding: "assess",
+  refLoggingPatternAdvisor: "patterns", patterns: "patterns", catalogue: "patterns", health: "patterns",
   sizing: "calculators", s3calc: "calculators",
-  reference: "reference", refFrameworkOverview: "reference", refConceptDefinitions: "reference", refAssessmentMethods: "reference", refStandardsReferences: "reference", refConfigFileReferences: "reference", refNetworkReference: "reference", refRoles: "reference", refSplunkBin: "reference", refSplunkTimezone: "reference", refLogAssessmentLifecycle: "reference", refQuestions: "reference", refNamingConvention: "reference",
-  prompts: "reference", cmei: "reference", catalogue: "reference", patterns: "reference", refLoggingPatternAdvisor: "reference", health: "reference", portsMatrix: "reference", dataPipeline: "reference",
-  splunkApi: "reference",
-  inputCoverage: "coverage", metrics: "coverage"
+  taxonomy: "taxonomies", taxSunburst: "taxonomies", objectTaxonomy: "taxonomies", sotSunburst: "taxonomies",
+  inputCoverage: "coverage", metrics: "coverage",
+  refConfigFileReferences: "splunkref", dataPipeline: "splunkref", refNetworkReference: "splunkref", portsMatrix: "splunkref",
+  refRoles: "splunkref", splunkApi: "splunkref", refSplunkBin: "splunkref", refSplunkTimezone: "splunkref",
+  reference: "framework", cmei: "framework", refFrameworkOverview: "framework", refAssessmentMethods: "framework",
+  refLogAssessmentLifecycle: "framework", refConceptDefinitions: "framework", refNamingConvention: "framework",
+  refStandardsReferences: "framework", prompts: "framework", refQuestions: "framework"
 };
-const SIDEBAR_GROUP_LABELS = { calculators: "Calculators", coverage: "Coverage & Metrics", onboarding: "Onboarding", reference: "Reference" };
+// Pages without their own menu item highlight their parent's item instead.
+const SIDEBAR_NAV_ALIAS = { taxSunburst: "taxonomy", sotSunburst: "objectTaxonomy" };
+const SIDEBAR_GROUP_LABELS = { assess: "Assess", patterns: "Patterns & checks", calculators: "Calculators", taxonomies: "Taxonomies", coverage: "Coverage & metrics", splunkref: "Splunk reference", framework: "Framework & methods" };
 // Display labels for the breadcrumb, keyed the same way as pageTabs/SIDEBAR_GROUP_MAP.
 // Deliberately its own small map rather than reusing GLOBAL_SEARCH_PAGES: that array is
 // declared much later in the script (after the app's own initial setActivePage() call), so
 // referencing it from here -- which setActivePage() calls into on every page's first render
 // -- would throw a "used before initialization" error on page load.
 const PAGE_LABELS = {
-  info: "Info", onboarding: "Onboarding flow", taxonomy: "Onboard taxonomy", taxSunburst: "Onboard taxonomy sunburst", objectTaxonomy: "Splunk object taxonomy", sotSunburst: "Splunk object taxonomy sunburst",
-  assessments: "Assessments", sizing: "Sizing calculator", s3calc: "S3 cost calculator",
+  info: "Home", onboarding: "Onboarding flow", taxonomy: "Onboard taxonomy", taxSunburst: "Onboard taxonomy sunburst", objectTaxonomy: "Splunk object taxonomy", sotSunburst: "Splunk object taxonomy sunburst",
+  assessments: "Assessment hub", sizing: "Index sizing", s3calc: "S3 & Federated Search cost",
   refFrameworkOverview: "Framework overview", refConceptDefinitions: "Concepts & definitions",
   refAssessmentMethods: "Assessment methodologies", refStandardsReferences: "Standards & references",
-  refConfigFileReferences: "Configuration file reference", dataPipeline: "Data pipeline",
-  refNetworkReference: "Network reference", refRoles: "Roles", refSplunkBin: "Splunk bin", refSplunkTimezone: "Splunk timezone", refLogAssessmentLifecycle: "Log assessment lifecycle",
-  refQuestions: "Questions", refNamingConvention: "Naming convention", prompts: "Prompt library",
-  cmei: "Framework", catalogue: "Data source catalogue", patterns: "Logging patterns table",
-  refLoggingPatternAdvisor: "Logging pattern advisor", health: "Health checks table",
-  portsMatrix: "Ports matrix", externalTools: "Companion tools", splunkApi: "Splunk API", inputCoverage: "Input coverage",
-  metrics: "Metrics", assurance: "Data source assurance", viability: "Viability assessment",
-  reference: "Reference"
+  refConfigFileReferences: "Configuration files", dataPipeline: "Data pipeline",
+  refNetworkReference: "Splunk ports & flows", refRoles: "Roles & capabilities", refSplunkBin: "CLI commands", refSplunkTimezone: "Time zones", refLogAssessmentLifecycle: "Log assessment lifecycle",
+  refQuestions: "CISA logging questions", refNamingConvention: "Naming convention", prompts: "Prompt library",
+  cmei: "Monitoring effectiveness framework", catalogue: "Data source catalogue", patterns: "Logging patterns",
+  refLoggingPatternAdvisor: "Logging pattern advisor", health: "Health checks",
+  portsMatrix: "Component ports matrix", externalTools: "Companion tools", splunkApi: "REST API", inputCoverage: "Input coverage",
+  metrics: "SOC metrics", assurance: "Data source assurance", viability: "Viability assessment",
+  reference: "Reference articles"
 };
 function setSidebarGroupOpen(groupKey, open) {
   const item = document.querySelector('.app-sidebar .side-item[data-group="' + groupKey + '"]');
@@ -28719,8 +29001,84 @@ function renderViabilityRadar(result) {
   </div>`;
 }
 
+// Progress through the calculator questions. The score is only shown once every question has
+// an answer, so an untouched calculator can no longer look like a finished assessment.
+function viabilityCalcSections() {
+  return [...viabilityCalculatorForm.querySelectorAll(":scope > details.calc-question-section")];
+}
+function viabilityCalcProgress() {
+  const sections = viabilityCalcSections().map(section => {
+    const selects = [...section.querySelectorAll("select.calc-question-select")];
+    const answered = selects.filter(select => select.value !== "").length;
+    return { section, title: section.querySelector("summary span")?.textContent || "Questions", selects, answered, total: selects.length };
+  });
+  const total = sections.reduce((sum, x) => sum + x.total, 0);
+  const answered = sections.reduce((sum, x) => sum + x.answered, 0);
+  return { sections, total, answered, complete: answered === total };
+}
+function updateViabilityProgressUi(progress) {
+  viabilityCalculatorForm.querySelectorAll("select.calc-question-select").forEach(select => {
+    select.classList.toggle("calc-unanswered", select.value === "");
+  });
+  viabilityCalculatorForm.querySelectorAll("details.calc-question-section").forEach(section => {
+    const meta = section.querySelector(":scope > summary .calc-section-summary-meta");
+    if (!meta) return;
+    if (!meta.dataset.base) meta.dataset.base = meta.textContent;
+    const selects = [...section.querySelectorAll("select.calc-question-select")];
+    const answered = selects.filter(select => select.value !== "").length;
+    meta.textContent = `${answered} of ${selects.length} answered`;
+    meta.classList.toggle("is-complete", answered === selects.length);
+    meta.title = meta.dataset.base;
+  });
+  const outputs = [["calcSecurityValueOut", "calcSecurityValueNote"], ["calcTechnicalReadinessOut", "calcTechnicalReadinessNote"], ["calcOperationalAssuranceOut", "calcOperationalAssuranceNote"]];
+  if (!progress.complete) {
+    progress.sections.forEach((x, i) => {
+      const [outId, noteId] = outputs[i] || [];
+      const out = outId && document.getElementById(outId);
+      const note = noteId && document.getElementById(noteId);
+      if (out) out.textContent = `${x.answered} of ${x.total} answered`;
+      if (note) note.textContent = x.answered === x.total ? "Section complete. The score appears when every section is complete." : `Answer the ${x.title.toLowerCase()} below. Choose N/A where it is offered and does not apply.`;
+    });
+  }
+  const exportBtn = document.getElementById("exportViabilityCalculator");
+  if (exportBtn) exportBtn.setAttribute("aria-disabled", String(!progress.complete));
+  const hint = document.getElementById("viabilityExportHint");
+  if (hint) hint.hidden = progress.complete;
+}
+function openViabilitySection(index) {
+  const x = viabilityCalcProgress().sections[index];
+  if (!x) return;
+  x.section.open = true;
+  const target = x.selects.find(select => select.value === "") || x.selects[0];
+  target?.scrollIntoView({ block: "center", behavior: "smooth" });
+  target?.focus({ preventScroll: true });
+}
+function renderViabilityPendingResult(progress) {
+  const pct = progress.total ? Math.round(progress.answered / progress.total * 100) : 0;
+  viabilityCalculatorResult.innerHTML = `
+    <div class="calc-summary-card calc-pending-card">
+      <span class="calc-summary-label">Calculated viability</span>
+      <h4 class="calc-summary-title">Not calculated yet</h4>
+      <p class="calc-pending-text">Answer every question to calculate the viability score. Choose N/A where it is offered and does not apply, or use <strong>Fill typical answers</strong> for a quick estimate.</p>
+      <div class="calc-progress" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.answered}"><div class="calc-progress-fill" style="width:${pct}%"></div></div>
+      <p class="calc-progress-count"><strong>${progress.answered} of ${progress.total}</strong> questions answered</p>
+      <ul class="calc-remaining">
+        ${progress.sections.map((x, i) => `<li><span>${escapeHtml(x.title)}</span>${x.answered === x.total
+          ? '<span class="calc-remaining-done">Complete</span>'
+          : `<button type="button" class="calc-remaining-go" data-viability-section="${i}">${x.total - x.answered} left &rsaquo;</button>`}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
 function renderViabilityCalculator() {
   if (!viabilityCalculatorForm || !viabilityCalculatorResult) return;
+  const progress = viabilityCalcProgress();
+  updateViabilityProgressUi(progress);
+  if (!progress.complete) {
+    currentCalculatorResult = null;
+    renderViabilityPendingResult(progress);
+    return;
+  }
   updateCalculatorOutputs();
   const result = buildCalculatorResult();
   currentCalculatorResult = result;
@@ -28810,6 +29168,12 @@ function populateCalculatorPatternOptions() {
   });
 }
 function exportViabilityCalculator(event) {
+  if (!viabilityCalcProgress().complete) {
+    // Explain instead of exporting an incomplete assessment: take the user to the next gap.
+    const first = viabilityCalcProgress().sections.findIndex(x => x.answered < x.total);
+    openViabilitySection(first);
+    return;
+  }
   if (!currentCalculatorResult) renderViabilityCalculator();
   const result = currentCalculatorResult;
   const columns = ["assessmentId", "platform", "dataSource", "owner", "decision", "baseScore", "securityValue", "securityValueAnswered", "securityValueRawScore", "securityValueBlockers", "technicalReadiness", "technicalReadinessAnswered", "technicalReadinessRawScore", "technicalReadinessBlockers", "operationalAssurance", "operationalAssuranceAnswered", "operationalAssuranceRawScore", "operationalAssuranceBlockers", "gateFailures", "gateFailureItems", "customRequired", "customType", "transportIngestionMethod", "transportIngestionComplexityBand", "transportIngestionComplexityRating", "transportIngestionComplexityReason", "dataFormattingParsingMethod", "dataFormattingParsingComplexityBand", "dataFormattingParsingComplexityRating", "dataFormattingParsingComplexityReason", "logVolumeEpsProfile", "logVolumeEpsComplexityBand", "logVolumeEpsComplexityRating", "logVolumeEpsComplexityReason", "analyticsUseCaseMappingProfile", "analyticsUseCaseMappingComplexityBand", "analyticsUseCaseMappingComplexityRating", "analyticsUseCaseMappingComplexityReason", "engineeringComplexityBand", "engineeringComplexityRating", "engineeringComplexityEquivalentRating", "engineeringIngestionArchitectureScore", "engineeringIngestionArchitectureBand", "engineeringIngestionArchitectureReason", "engineeringParsingNormalisationScore", "engineeringParsingNormalisationBand", "engineeringParsingNormalisationReason", "engineeringMaintenanceTechnicalDebtScore", "engineeringMaintenanceTechnicalDebtBand", "engineeringMaintenanceTechnicalDebtReason", "engineeringComplexityReason", "engagementComplexityScore", "engagementComplexityMaxScore", "engagementComplexityRawEvidenceScore", "engagementComplexityPenaltyScore", "engagementComplexityRating", "engagementComplexityRange", "engagementComplexityDescription", "engagementComplexityEquivalentRating", "engagementComplexityReason", "engagementComplexityDrivers", "combinedComplexityBand", "combinedComplexityRating", "combinedComplexityReason", "supportabilityRating", "documentationAvailability", "reverseEngineeringRequired", "schemaDiscovery", "sampleEvents", "volumeKnown", "difficulty", "difficultyBand", "difficultyReason", "difficultyDrivers", "complexity", "timeRating", "timeRatingBand", "timeRatingReason", "timeRatingDrivers", "effortRating", "duration", "recommendedPatternId", "nextAction"];
@@ -28823,7 +29187,7 @@ function exportViabilityCalculator(event) {
   link.remove();
   URL.revokeObjectURL(link.href);
   event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export result CSV"; }, 1400);
+  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export this assessment (CSV)"; }, 1400);
 }
 
 let currentActivePageKey = "info";
@@ -28869,12 +29233,12 @@ function setActivePage(pageName, updateHash = true) {
   Object.entries(pageViews).forEach(([name, view]) => { view.hidden = name !== selected; });
   if (selected === "reference") setReferenceDetailVisibility(referenceDetailFromHash(location.hash) || (/^#eccs-/.test(location.hash) ? "eccs" : /^#novelty-/.test(location.hash) ? "marginal-novelty" : /^#icd-/.test(location.hash) ? "icd" : /^#pivot-/.test(location.hash) ? "pivot" : /^#timestamp-/.test(location.hash) ? "timestamp-quality" : /^#format-/.test(location.hash) ? "log-format-quality" : /^#datetime-format-/.test(location.hash) ? "datetime-format" : /^#datetime-parse-/.test(location.hash) ? "datetime-parse" : /^#line-break-/.test(location.hash) ? "line-break" : /^#field-extraction-/.test(location.hash) ? "field-extraction" : /^#retention-policy-/.test(location.hash) ? "retention-policy" : /^#access-control-/.test(location.hash) ? "access-control" : /^#file-mon-/.test(location.hash) ? "file-monitoring-profile" : /^#rest-api-/.test(location.hash) ? "rest-api-collection-profile" : /^#field-norm-/.test(location.hash) ? "field-normalisation" : /^#log-format-parse-/.test(location.hash) ? "log-format-parse" : /^#line-length-/.test(location.hash) ? "line-length" : /^#semantic-value-/.test(location.hash) ? "semantic-value" : /^#rri-/.test(location.hash) ? "response-readiness" : /^#oai-/.test(location.hash) ? "operational-assurance" : /^#tdi-/.test(location.hash) ? "threat-detection" : /^#bil-/.test(location.hash) ? "business-impact-level" : /^#cvi-/.test(location.hash) ? "cyber-value-index" : /^#lscv-/.test(location.hash) ? "log-source-cyber-value" : /^#entity-/.test(location.hash) ? "entity-coverage" : /^#identity-/.test(location.hash) ? "identity-diversity" : /^#ibs-/.test(location.hash) ? "investigation-breadth" : /^#cdc-/.test(location.hash) ? "context-dimension-coverage" : /^#inp-/.test(location.hash) ? "investigative-noise-percentage" : /^#dsa-/.test(location.hash) ? "data-source-assurance" : /^#etc-/.test(location.hash) ? "event-type-coverage" : /^#rfc-/.test(location.hash) ? "required-field-coverage" : /^#dqs-/.test(location.hash) ? "data-quality-score" : /^#eda-/.test(location.hash) ? "eda-playbook" : ""));
   
-Object.entries(pageTabs).forEach(([name, tab]) => {
+const navSelected = SIDEBAR_NAV_ALIAS[selected] || selected;
+  Object.entries(pageTabs).forEach(([name, tab]) => {
     if (!tab) return;
-    const active = name === selected;
+    const active = name === navSelected;
     tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
-    tab.tabIndex = active ? 0 : -1;
+    if (active) tab.setAttribute("aria-current", "page"); else tab.removeAttribute("aria-current");
   });
   const activeSidebarGroup = SIDEBAR_GROUP_MAP[selected];
   document.querySelectorAll(".app-sidebar .side-item[data-group]").forEach(item => {
@@ -31644,7 +32008,8 @@ function journeyReveal(node, inspector) {
   const sheetOpen = onboardingJourney.sheet && onboardingJourney.open;
   const bottom = sheetOpen ? innerHeight * 0.42 : innerHeight;
   let y = scrollY;
-  if (r.top < margin) y += r.top - margin;
+  const topEdge = margin + appHeaderHeight();
+  if (r.top < topEdge) y += r.top - topEdge;
   else if (r.bottom > bottom - margin) y += r.bottom - bottom + margin;
   if (getComputedStyle(inspector).position === "sticky") {
     const limit = inspector.parentElement.getBoundingClientRect().bottom + scrollY - inspector.offsetHeight - margin;
@@ -32206,6 +32571,7 @@ function pageNameFromHash() {
   if (/^#taxonomy-sunburst(\?|$)/.test(location.hash)) return "taxSunburst";
   if (location.hash === "#assessments") return "assessments";
   if (location.hash === "#s3-calculator") return "s3calc";
+  if (location.hash === "#sizing-calculator") return "sizing";
   if (location.hash === "#reference") return "reference";
   if (/^#eccs-/.test(location.hash)) return "reference";
   if (/^#novelty-/.test(location.hash)) return "reference";
@@ -41928,7 +42294,7 @@ function renderHealthCheckTable() {
     healthTableBody.innerHTML = visibleHealthCheckRows.map(row => {
       const cells = healthCheckTableColumns.map(column => {
         if (column === "Test ID") {
-          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Open ${escapeHtml(row[column])} in the taxonomy explorer">${escapeHtml(row[column])}</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
+          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Show details and SPL for ${escapeHtml(row[column])}">${escapeHtml(row[column])}</button><button class="row-view-spl" type="button" data-health-panel="${escapeHtml(row[column])}" aria-label="View SPL for ${escapeHtml(row[column])}">View SPL</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
         }
         if (column === "Priority") return `<td>${priorityBadge(row[column])}</td>`;
         if (column === "Automation") return `<td>${automationBadge(row[column])}</td>`;
@@ -43320,8 +43686,30 @@ function initPortsOverridePanel() {
   if (Object.keys(portsPortOverrides).length) notifyPortOverrideListeners();
 }
 
+// After the user picks a destination, move focus to the page heading so the next Tab
+// continues in the page instead of back at the top of the menu.
+function focusActivePageHeading() {
+  const view = document.querySelector(".page-view:not([hidden])");
+  const heading = view && view.querySelector("h2, h1");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
 Object.entries(pageTabs).forEach(([name, tab]) => {
-  if (tab) tab.addEventListener("click", () => setActivePage(name));
+  if (tab) tab.addEventListener("click", () => { setActivePage(name); focusActivePageHeading(); });
+});
+// Taxonomy view tabs that live on another page (Sunburst <-> Tree/Table/Relationships).
+document.addEventListener("click", event => {
+  const btn = event.target.closest(".view-tabs [data-go-page]");
+  if (!btn) return;
+  setActivePage(btn.dataset.goPage);
+  if (btn.dataset.goClick) document.getElementById(btn.dataset.goClick)?.click();
+  const view = document.querySelector(".page-view:not([hidden])");
+  (view?.querySelector('.view-tabs [role="tab"].active') || view?.querySelector("h2"))?.focus({ preventScroll: true });
+});
+document.getElementById("skipToContent")?.addEventListener("click", event => {
+  event.preventDefault();
+  focusActivePageHeading();
 });
 
 document.querySelectorAll(".app-sidebar .side-group-trigger").forEach(trigger => {
@@ -43368,14 +43756,16 @@ function renderBreadcrumb() {
     if (key === "reference") {
       const articleTitle = currentReferenceArticleTitle();
       if (articleTitle) {
-        crumbs.push({ label: "Reference", go: "reference" });
+        crumbs.push({ label: "Framework & methods" });
+        crumbs.push({ label: "Reference articles", go: "reference" });
         crumbs.push({ label: articleTitle });
       } else {
-        crumbs.push({ label: "Reference" });
+        crumbs.push({ label: "Framework & methods" });
+        crumbs.push({ label: "Reference articles" });
       }
     } else {
       const groupKey = SIDEBAR_GROUP_MAP[key];
-      if (groupKey) crumbs.push({ label: SIDEBAR_GROUP_LABELS[groupKey], go: groupKey === "reference" ? "reference" : null });
+      if (groupKey) crumbs.push({ label: SIDEBAR_GROUP_LABELS[groupKey] });
       crumbs.push({ label: PAGE_LABELS[key] || key });
     }
   }
@@ -43428,22 +43818,38 @@ if (backToTopBtn) {
 const appNavToggle = document.getElementById("appNavToggle");
 const appSidebarNav = document.getElementById("appSidebarNav");
 const appNavBackdrop = document.getElementById("appNavBackdrop");
-function setMobileNavOpen(open) {
+// While the drawer is open everything behind it is inert, so Tab stays inside the menu.
+const APP_NAV_INERT = ["#skipToContent", ".app-header", ".app-content", "#backToTopBtn"];
+function setMobileNavOpen(open, returnFocus = false) {
   if (!appSidebarNav) return;
+  const wasOpen = appSidebarNav.classList.contains("mobile-open");
   appSidebarNav.classList.toggle("mobile-open", open);
   if (appNavToggle) appNavToggle.setAttribute("aria-expanded", String(open));
   if (appNavBackdrop) appNavBackdrop.hidden = !open;
+  APP_NAV_INERT.forEach(sel => document.querySelectorAll(sel).forEach(el => { el.inert = open; }));
+  if (open && !wasOpen) {
+    (appSidebarNav.querySelector(".page-tab.active") || appSidebarNav.querySelector(".page-tab"))?.focus();
+  } else if (!open && wasOpen && returnFocus && appNavToggle) {
+    appNavToggle.focus();
+  }
 }
 if (appNavToggle && appSidebarNav) {
   appNavToggle.addEventListener("click", () => setMobileNavOpen(!appSidebarNav.classList.contains("mobile-open")));
 }
-if (appNavBackdrop) appNavBackdrop.addEventListener("click", () => setMobileNavOpen(false));
+document.getElementById("appNavClose")?.addEventListener("click", () => setMobileNavOpen(false, true));
+if (appNavBackdrop) appNavBackdrop.addEventListener("click", () => setMobileNavOpen(false, true));
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && appSidebarNav && appSidebarNav.classList.contains("mobile-open")) setMobileNavOpen(false);
+  if (event.key === "Escape" && appSidebarNav && appSidebarNav.classList.contains("mobile-open")) setMobileNavOpen(false, true);
 });
+// Leaving the mobile layout with the drawer open must not leave the page inert.
+window.matchMedia("(min-width: 901px)").addEventListener?.("change", e => { if (e.matches) setMobileNavOpen(false); });
 if (appSidebarNav) {
   appSidebarNav.querySelectorAll(".page-tab").forEach(tab => {
-    tab.addEventListener("click", () => setMobileNavOpen(false));
+    tab.addEventListener("click", () => {
+      const wasOpen = appSidebarNav.classList.contains("mobile-open");
+      setMobileNavOpen(false);
+      if (wasOpen) focusActivePageHeading();
+    });
   });
 }
 
@@ -48580,6 +48986,31 @@ document.getElementById("resetViabilityCalculator").addEventListener("click", ()
   renderViabilityCalculator();
 });
 document.getElementById("exportViabilityCalculator").addEventListener("click", exportViabilityCalculator);
+document.getElementById("fillTypicalViabilityAnswers")?.addEventListener("click", () => {
+  viabilityCalculatorForm.querySelectorAll("select.calc-question-select").forEach(select => {
+    if (select.value === "" && select.dataset.typical !== undefined) select.value = select.dataset.typical;
+  });
+  renderViabilityCalculator();
+});
+viabilityCalculatorResult.addEventListener("click", event => {
+  const go = event.target.closest("[data-viability-section]");
+  if (go) openViabilitySection(Number(go.dataset.viabilitySection));
+});
+// "Next" button at the end of each question section
+viabilityCalcSections().forEach((section, i, all) => {
+  const body = section.querySelector(":scope > fieldset.calc-section-body");
+  if (!body) return;
+  const next = all[i + 1];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "calc-next-section";
+  btn.textContent = next ? `Next: ${next.querySelector("summary span")?.textContent || "next section"} \u203a` : "Review result \u203a";
+  btn.addEventListener("click", () => {
+    if (next) { next.open = true; next.querySelector("summary")?.scrollIntoView({ block: "start", behavior: "smooth" }); next.querySelector("summary")?.focus({ preventScroll: true }); }
+    else { viabilityCalculatorResult.scrollIntoView({ block: "start", behavior: "smooth" }); (viabilityCalculatorResult.querySelector("button, h4") || viabilityCalculatorResult).focus?.({ preventScroll: true }); }
+  });
+  body.appendChild(btn);
+});
 viabilityCalculatorResult.addEventListener("click", event => {
   const patternButton = event.target.closest("[data-calculator-pattern]");
   if (patternButton) openLoggingPatternInTaxonomy(patternButton.dataset.calculatorPattern);
@@ -48920,10 +49351,110 @@ document.getElementById("socMetricsPivotTable").addEventListener("click", event 
 });
 socMetricsPivotRowsSelect.addEventListener("change", renderSocMetricsPivot);
 socMetricsPivotColsSelect.addEventListener("change", renderSocMetricsPivot);
-healthTableBody.addEventListener("click", event => {
-  const button = event.target.closest("[data-health-check-id]");
-  if (button) openHealthCheckInTaxonomy(button.dataset.healthCheckId);
+// Health check details open in a side panel on this page (SPL first), so the table, its
+// filters and scroll position stay put. The taxonomy explorer is a link inside the panel.
+const healthPanel = document.getElementById("healthCheckPanel");
+let healthPanelReturnFocus = null;
+function healthPanelField(label, value, opts = {}) {
+  if (value === undefined || value === null || String(value).trim() === "") return "";
+  const body = opts.code
+    ? `<pre class="side-panel-code-block" tabindex="0">${escapeHtml(value)}</pre>`
+    : `<p>${escapeHtml(value)}</p>`;
+  return `<section class="side-panel-field"><h4>${escapeHtml(label)}</h4>${body}</section>`;
+}
+function openHealthCheckPanel(testId, trigger) {
+  const row = healthCheckTableData.find(r => r["Test ID"] === testId);
+  if (!row || !healthPanel) return;
+  healthPanelReturnFocus = trigger || document.activeElement;
+  document.getElementById("healthPanelCode").textContent = row["Test ID"];
+  document.getElementById("healthPanelTitle").textContent = row["Test Name"];
+  document.getElementById("healthPanelMeta").innerHTML = `${escapeHtml(row["Input Type"])} &middot; ${escapeHtml(row["Category"])} ${priorityBadge(row["Priority"])} ${automationBadge(row["Automation"])}`;
+  const spl = row["SPL Query / Definition"];
+  document.getElementById("healthPanelBody").innerHTML = `
+    <section class="side-panel-field">
+      <div class="side-panel-field-head"><h4>SPL query / definition</h4>${spl ? '<button type="button" class="side-panel-copy" data-copy-spl>Copy SPL</button>' : ""}</div>
+      ${spl ? `<pre class="side-panel-code-block" tabindex="0">${escapeHtml(spl)}</pre>` : '<p class="side-panel-empty">No SPL query recorded for this check yet.</p>'}
+      ${row["_splLibraryLink"] ? `<p><a href="${escapeHtml(row["_splLibraryLink"])}" target="_blank" rel="noopener noreferrer">Open &ldquo;${escapeHtml(row["SPL Library"])}&rdquo; in the Splunk SPL Library &#8599;</a></p>` : ""}
+    </section>
+    ${healthPanelField("Pass criteria", row["Pass Criteria"])}
+    ${healthPanelField("Description", row["Test Description"])}
+    <section class="side-panel-field side-panel-grid">
+      ${[["Failure action", row["Failure Action"]], ["Frequency", row["Frequency"]], ["Thresholds", row["Thresholds"]], ["Lookback window", row["Lookback Window"]], ["Owner", row["Owner"]], ["Subcategory", row["Subcategory"]]]
+        .filter(([, v]) => v && String(v).trim()).map(([k, v]) => `<div><h4>${escapeHtml(k)}</h4><p>${escapeHtml(v)}</p></div>`).join("")}
+    </section>
+    ${healthPanelField("Personal SPL notes", row["Personal SPL Notes"])}
+    <div class="side-panel-actions">
+      <button type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row["Test ID"])}" class="row-copy-link side-panel-link-btn">Copy link</button>
+      <button type="button" data-open-in-taxonomy="${escapeHtml(row["Test ID"])}">Open in taxonomy explorer &rsaquo;</button>
+    </div>`;
+  if (!healthPanel.open) healthPanel.showModal();
+  healthPanel.querySelector(".side-panel-copy, .side-panel-close")?.focus();
+}
+function closeHealthCheckPanel() {
+  if (healthPanel?.open) healthPanel.close();
+}
+healthPanel?.addEventListener("close", () => {
+  if (healthPanelReturnFocus && document.contains(healthPanelReturnFocus)) healthPanelReturnFocus.focus();
 });
+healthPanel?.addEventListener("click", event => {
+  if (event.target === healthPanel) { closeHealthCheckPanel(); return; } // backdrop
+  if (event.target.closest("#healthPanelClose")) { closeHealthCheckPanel(); return; }
+  const copy = event.target.closest("[data-copy-spl]");
+  if (copy) {
+    const text = healthPanel.querySelector(".side-panel-code-block")?.textContent || "";
+    const done = () => { copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy SPL"; }, 1400); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+    return;
+  }
+  const tax = event.target.closest("[data-open-in-taxonomy]");
+  if (tax) {
+    healthPanelReturnFocus = null;
+    closeHealthCheckPanel();
+    openHealthCheckInTaxonomy(tax.dataset.openInTaxonomy);
+  }
+});
+healthTableBody.addEventListener("click", event => {
+  const button = event.target.closest("[data-health-check-id], [data-health-panel]");
+  if (button) openHealthCheckPanel(button.dataset.healthCheckId || button.dataset.healthPanel, button);
+});
+
+// Column picker: the table opens on the columns needed to pick a check; the rest are one
+// click away. The choice is remembered per browser. Export always includes every column.
+const HEALTH_DEFAULT_COLUMNS = ["Test ID", "Input Type", "Test Name", "Priority", "Automation", "Pass Criteria"];
+(function initHealthColumnPicker() {
+  const picker = document.getElementById("healthColumnPicker");
+  const table = document.querySelector("#healthChecksPage .health-table");
+  if (!picker || !table) return;
+  let shown;
+  try { shown = JSON.parse(localStorage.getItem("latchHealthColumns") || "null"); } catch (e) { shown = null; }
+  if (!Array.isArray(shown) || !shown.length) shown = HEALTH_DEFAULT_COLUMNS.slice();
+  const style = document.createElement("style");
+  document.head.appendChild(style);
+  const menu = picker.querySelector(".column-picker-menu");
+  menu.innerHTML = healthCheckTableColumns.map((col, i) => `<label><input type="checkbox" value="${escapeHtml(col)}"${col === "Test ID" ? " disabled" : ""}> ${escapeHtml(col)}</label>`).join("")
+    + '<button type="button" class="column-picker-reset">Default columns</button><button type="button" class="column-picker-all">All columns</button>';
+  const apply = () => {
+    const hidden = healthCheckTableColumns.map((col, i) => shown.includes(col) || col === "Test ID" ? null : i + 1).filter(Boolean);
+    style.textContent = hidden.map(n => `#healthChecksPage .health-table col:nth-child(${n}), #healthChecksPage .health-table tr > :nth-child(${n})`).join(",\n") + (hidden.length ? "{ display: none; }" : "");
+    table.classList.toggle("cols-trimmed", hidden.length > 0);
+    menu.querySelectorAll("input").forEach(box => { box.checked = box.value === "Test ID" || shown.includes(box.value); });
+    document.getElementById("healthColumnCount").textContent = `(${healthCheckTableColumns.length - hidden.length} of ${healthCheckTableColumns.length})`;
+    try { localStorage.setItem("latchHealthColumns", JSON.stringify(shown)); } catch (e) { /* storage unavailable */ }
+  };
+  menu.addEventListener("change", event => {
+    const box = event.target.closest("input[type=checkbox]");
+    if (!box) return;
+    shown = box.checked ? [...new Set(shown.concat(box.value))] : shown.filter(c => c !== box.value);
+    apply();
+  });
+  menu.addEventListener("click", event => {
+    if (event.target.closest(".column-picker-reset")) { shown = HEALTH_DEFAULT_COLUMNS.slice(); apply(); }
+    if (event.target.closest(".column-picker-all")) { shown = healthCheckTableColumns.slice(); apply(); }
+  });
+  document.addEventListener("click", event => { if (picker.open && !picker.contains(event.target)) picker.open = false; });
+  picker.addEventListener("keydown", event => { if (event.key === "Escape" && picker.open) { picker.open = false; picker.querySelector("summary").focus(); } });
+  apply();
+})();
 splunkPortsTableSearch.addEventListener("input", renderSplunkPortsTable);
 splunkPortsProductFilter.addEventListener("change", renderSplunkPortsTable);
 splunkPortsTypeFilter.addEventListener("change", renderSplunkPortsTable);
@@ -50694,7 +51225,6 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
   const onPremNote = document.getElementById("sizingOnPremNote");
   const cloudNote = document.getElementById("sizingCloudNote");
   const clusterSection = document.getElementById("sizingClusterSection");
-  const calcBtn = document.getElementById("calculateIndexSizing");
   const resultEl = document.getElementById("sizingCalculatorResult");
 
   let isCloud = false;
@@ -50710,7 +51240,7 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
     onPremNote.hidden = cloud;
     cloudNote.hidden = !cloud;
     clusterSection.hidden = cloud;
-    resultEl.innerHTML = "";
+    runSizing();
   }
   onPremBtn.addEventListener("click", () => setSizingDeployment(false));
   cloudBtn.addEventListener("click", () => setSizingDeployment(true));
@@ -50735,7 +51265,62 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
   const sv = id => Number(document.getElementById(id)?.value || 0);
   const fmtGB = n => n >= 1024 ? (n / 1024).toFixed(2) + " TB" : n.toFixed(1) + " GB";
 
-  calcBtn.addEventListener("click", () => {
+  // Validate every visible, enabled number field before calculating, so an
+  // out-of-range or empty value is flagged instead of silently clamped to 0.
+  const sizingPage = document.getElementById("sizingCalculatorPage");
+  const sizingMessage = input => {
+    const min = input.min !== "" ? Number(input.min) : null;
+    const max = input.max !== "" ? Number(input.max) : null;
+    if (input.value.trim() === "" && !input.validity.badInput) return "Enter a value.";
+    if (min !== null && max !== null) return `Enter a number from ${min} to ${max}.`;
+    if (min !== null) return `Enter a number of ${min} or more.`;
+    return "Enter a valid number.";
+  };
+  const clearSizingError = input => {
+    input.removeAttribute("aria-invalid");
+    document.getElementById(input.id + "Error")?.remove();
+    const describedBy = (input.getAttribute("aria-describedby") || "").split(" ").filter(id => id && id !== input.id + "Error");
+    if (describedBy.length) input.setAttribute("aria-describedby", describedBy.join(" ")); else input.removeAttribute("aria-describedby");
+  };
+  const validateSizingInputs = () => {
+    const invalid = [];
+    sizingPage.querySelectorAll('input[type="number"]').forEach(input => {
+      clearSizingError(input);
+      if (input.disabled || !input.offsetParent) return;
+      if (input.value.trim() === "" || !input.checkValidity()) {
+        input.setAttribute("aria-invalid", "true");
+        const msg = document.createElement("span");
+        msg.id = input.id + "Error";
+        msg.className = "field-error";
+        msg.textContent = sizingMessage(input);
+        input.insertAdjacentElement("afterend", msg);
+        input.setAttribute("aria-describedby", ((input.getAttribute("aria-describedby") || "") + " " + msg.id).trim());
+        invalid.push(input);
+      }
+    });
+    return invalid;
+  };
+  sizingPage.addEventListener("input", event => {
+    const input = event.target;
+    if (input.matches('input[type="number"][aria-invalid="true"]') && input.value.trim() !== "" && input.checkValidity()) clearSizingError(input);
+  });
+
+  // Results update live. While typing, an invalid value just holds the last result; leaving
+  // the field (change) shows its error and replaces the result with a summary.
+  const sizingFieldsValid = () => [...sizingPage.querySelectorAll('input[type="number"]')]
+    .every(input => input.disabled || !input.offsetParent || (input.value.trim() !== "" && input.checkValidity()));
+  sizingPage.addEventListener("input", event => {
+    if (event.target.matches('input[type="number"]') && sizingFieldsValid()) runSizing();
+  });
+  sizingPage.addEventListener("change", event => {
+    if (event.target.matches("input, select")) runSizing();
+  });
+  function runSizing() {
+    const invalidInputs = validateSizingInputs();
+    if (invalidInputs.length) {
+      resultEl.innerHTML = '<div class="form-error-summary" role="alert">' + (invalidInputs.length === 1 ? "1 field needs" : invalidInputs.length + " fields need") + ' a valid value before the sizing can be calculated.</div>';
+      return;
+    }
     const dailyIngest = Math.max(0, sv("sizingDailyIngest"));
     const rawFraction = Math.max(0, sv("sizingRawPct")) / 100;
     const tsidxFraction = Math.max(0, sv("sizingTsidxPct")) / 100;
@@ -50778,7 +51363,8 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
         + '<div class="eccs-note" style="margin-top:14px"><strong>Daily ingest to licence: ' + fmtGB(dailyIngest) + '/day.</strong> Splunk Cloud manages replication, search availability and the indexer fleet for this ingest volume -- there is no customer-configurable Replication Factor, Search Factor or indexer count to plan. Self Storage data is exported to your own S3-compatible bucket and is not directly searchable without restoration.</div>'
         + '<div class="eccs-note" style="margin-top:12px"><strong>Planning estimate only.</strong> This is a technical footprint estimate, not an official Splunk Cloud quote or licence recommendation -- confirm actual licensed capacity and Self Storage terms with Splunk.</div>';
     }
-  });
+  }
+  runSizing();
 })();
 
 /* ------------------------------------------------------------------------ *
@@ -54707,39 +55293,42 @@ const gsInput = document.getElementById("globalSearchInput");
 const gsResultsEl = document.getElementById("globalSearchResults");
 
 const GLOBAL_SEARCH_PAGES = [
-  { key: "s3calc", label: "S3 cost calculator" },
-  { key: "sizing", label: "Sizing calculator" },
-  { key: "externalTools", label: "Companion tools" },
-  { key: "splunkApi", label: "Splunk API" },
-  { key: "inputCoverage", label: "Input coverage" },
-  { key: "metrics", label: "Metrics" },
-  { key: "info", label: "Info" },
-  { key: "assessments", label: "Assessments" },
-  { key: "taxonomy", label: "Onboard taxonomy" },
+  { key: "info", label: "Home" },
+  { key: "viability", label: "Viability assessment", aliases: ["assess a new data source", "viability calculator"] },
+  { key: "assessments", label: "Assessment hub", aliases: ["Assessments"] },
+  { key: "assurance", label: "Data source assurance", aliases: ["assurance model"] },
   { key: "onboarding", label: "Onboarding flow" },
+  { key: "refLoggingPatternAdvisor", label: "Logging pattern advisor" },
+  { key: "patterns", label: "Logging patterns", aliases: ["Logging patterns table"] },
+  { key: "catalogue", label: "Data source catalogue" },
+  { key: "health", label: "Health checks", aliases: ["Health checks table"] },
+  { key: "sizing", label: "Index sizing", aliases: ["Sizing calculator"] },
+  { key: "s3calc", label: "S3 & Federated Search cost", aliases: ["S3 cost calculator"] },
+  { key: "taxonomy", label: "Onboard taxonomy" },
+  { key: "taxSunburst", label: "Onboard taxonomy sunburst" },
   { key: "objectTaxonomy", label: "Splunk object taxonomy" },
   { key: "sotSunburst", label: "Splunk object taxonomy sunburst" },
-  { key: "taxSunburst", label: "Onboard taxonomy sunburst" },
-  { key: "refAssessmentMethods", label: "Assessment methodologies" },
-  { key: "refConceptDefinitions", label: "Concepts & definitions" },
-  { key: "refConfigFileReferences", label: "Configuration file reference" },
+  { key: "inputCoverage", label: "Input coverage" },
+  { key: "metrics", label: "SOC metrics", aliases: ["Metrics"] },
+  { key: "refConfigFileReferences", label: "Configuration files", aliases: ["Configuration file reference", ".conf"] },
   { key: "dataPipeline", label: "Data pipeline" },
-  { key: "catalogue", label: "Data source catalogue" },
-  { key: "cmei", label: "Framework" },
+  { key: "refNetworkReference", label: "Splunk ports & flows", aliases: ["Network reference"] },
+  { key: "portsMatrix", label: "Component ports matrix", aliases: ["Ports matrix"] },
+  { key: "refRoles", label: "Roles & capabilities", aliases: ["Roles"] },
+  { key: "splunkApi", label: "REST API", aliases: ["Splunk API"] },
+  { key: "refSplunkBin", label: "CLI commands", aliases: ["Splunk bin"] },
+  { key: "refSplunkTimezone", label: "Time zones", aliases: ["Splunk timezone"] },
+  { key: "reference", label: "Reference articles" },
+  { key: "cmei", label: "Monitoring effectiveness framework", aliases: ["Framework", "CMEI"] },
   { key: "refFrameworkOverview", label: "Framework overview" },
-  { key: "health", label: "Health checks table" },
+  { key: "refAssessmentMethods", label: "Assessment methodologies" },
   { key: "refLogAssessmentLifecycle", label: "Log assessment lifecycle" },
-  { key: "refLoggingPatternAdvisor", label: "Logging pattern advisor" },
-  { key: "patterns", label: "Logging patterns table" },
+  { key: "refConceptDefinitions", label: "Concepts & definitions" },
   { key: "refNamingConvention", label: "Naming convention" },
-  { key: "refNetworkReference", label: "Network reference" },
-  { key: "portsMatrix", label: "Ports matrix" },
+  { key: "refStandardsReferences", label: "Standards & references" },
   { key: "prompts", label: "Prompt library" },
-  { key: "refQuestions", label: "Questions" },
-  { key: "refRoles", label: "Roles" },
-  { key: "refSplunkBin", label: "Splunk bin" },
-  { key: "refSplunkTimezone", label: "Splunk timezone" },
-  { key: "refStandardsReferences", label: "Standards & references" }
+  { key: "refQuestions", label: "CISA logging questions", aliases: ["Questions"] },
+  { key: "externalTools", label: "Companion tools" }
 ];
 
 function gsClearFilters(ids) {
@@ -55106,11 +55695,14 @@ function gsRunSearch(rawQuery) {
   if (query.length < 2) { gsRenderResults([], query); return; }
 
   const groups = [];
-  const pageMatches = GLOBAL_SEARCH_PAGES.filter(p => p.label.toLowerCase().indexOf(query) !== -1);
+  const pageMatches = GLOBAL_SEARCH_PAGES.filter(p => [p.label].concat(p.aliases || []).some(l => l.toLowerCase().indexOf(query) !== -1));
   if (pageMatches.length) {
     groups.push({
       label: "Pages",
-      rows: pageMatches.map(p => ({ title: p.label, subtitle: "", snippet: "", go: () => setActivePage(p.key) }))
+      rows: pageMatches.map(p => {
+        const viaAlias = p.label.toLowerCase().indexOf(query) === -1 ? (p.aliases || []).find(l => l.toLowerCase().indexOf(query) !== -1) : null;
+        return { title: p.label, subtitle: viaAlias ? `Matches “${viaAlias}”` : "", snippet: "", go: () => setActivePage(p.key) };
+      })
     });
   }
   groups.push(...gsBuildDomainGroups(query, false));
@@ -55126,6 +55718,7 @@ function gsRunSearch(rawQuery) {
 
 function gsRenderResults(groups, query, isFuzzy) {
   gsActiveIndex = -1;
+  gsInput.removeAttribute("aria-activedescendant");
   gsFlatResults = [];
   if (!groups.length) {
     const hasQuery = query && query.length >= 2;
@@ -55141,9 +55734,9 @@ function gsRenderResults(groups, query, isFuzzy) {
     group.rows.forEach(row => {
       gsFlatResults.push(row);
       if (row.isShowMore) {
-        html += `<button type="button" class="gs-result gs-show-more" data-idx="${flatIdx}" role="option" aria-selected="false">${escapeHtml(row.title)}</button>`;
+        html += `<button type="button" class="gs-result gs-show-more" id="gsOption${flatIdx}" tabindex="-1" data-idx="${flatIdx}" role="option" aria-selected="false">${escapeHtml(row.title)}</button>`;
       } else {
-        html += `<button type="button" class="gs-result" data-idx="${flatIdx}" role="option" aria-selected="false">
+        html += `<button type="button" class="gs-result" id="gsOption${flatIdx}" tabindex="-1" data-idx="${flatIdx}" role="option" aria-selected="false">
           <div class="gs-result-title">${isFuzzy ? escapeHtml(row.title) : gsHighlight(row.title, query)}</div>
           ${row.subtitle ? `<div class="gs-result-subtitle">${escapeHtml(row.subtitle)}</div>` : ""}
           ${row.snippet ? `<div class="gs-result-snippet">${escapeHtml(row.snippet)}</div>` : ""}
@@ -55166,7 +55759,12 @@ function gsActivateResult(idx) {
   row.go();
   if (!row.keepOpen) {
     gsCloseResults();
-    gsInput.blur();
+    if (appSearchCompact.matches) setHeaderSearchOpen(false);
+    // Continue from the destination page rather than dropping focus on <body>.
+    if (document.activeElement === gsInput || document.activeElement === document.body) {
+      gsInput.blur();
+      focusActivePageHeading();
+    }
   }
 }
 
@@ -55176,6 +55774,7 @@ function gsCloseResults() {
   gsFlatResults = [];
   gsActiveIndex = -1;
   gsInput.setAttribute("aria-expanded", "false");
+  gsInput.removeAttribute("aria-activedescendant");
 }
 
 function gsUpdateActiveClass() {
@@ -55185,9 +55784,67 @@ function gsUpdateActiveClass() {
     btn.setAttribute("aria-selected", String(active));
   });
   const activeBtn = gsResultsEl.querySelector(".gs-result.active");
-  if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+  if (activeBtn) {
+    activeBtn.scrollIntoView({ block: "nearest" });
+    gsInput.setAttribute("aria-activedescendant", activeBtn.id);
+  } else {
+    gsInput.removeAttribute("aria-activedescendant");
+  }
 }
 
+// Sticky header: its live height feeds --app-header-h, which every element that sticks to the
+// page (sidebar, detail panels, table headers) and in-page scrolling offsets by.
+const appHeaderEl = document.querySelector("header.app-header");
+function appHeaderHeight() { return appHeaderEl ? appHeaderEl.getBoundingClientRect().height : 0; }
+if (appHeaderEl) {
+  const syncHeaderHeight = () => document.documentElement.style.setProperty("--app-header-h", `${Math.round(appHeaderHeight())}px`);
+  syncHeaderHeight();
+  new ResizeObserver(syncHeaderHeight).observe(appHeaderEl);
+}
+// Phones and tablets: the search field opens from a button in the header row.
+const appSearchToggle = document.getElementById("appSearchToggle");
+const appSearchCompact = window.matchMedia("(max-width: 900px)");
+function setHeaderSearchOpen(open, returnFocus = false) {
+  if (!appHeaderEl) return;
+  appHeaderEl.classList.toggle("search-open", open);
+  appSearchToggle?.setAttribute("aria-expanded", String(open));
+  appSearchToggle?.setAttribute("aria-label", open ? "Close search" : "Search");
+  if (open) gsInput.focus();
+  else if (returnFocus && appSearchCompact.matches) appSearchToggle?.focus();
+}
+appSearchToggle?.addEventListener("click", () => setHeaderSearchOpen(!appHeaderEl.classList.contains("search-open"), true));
+appSearchCompact.addEventListener?.("change", () => setHeaderSearchOpen(false));
+const gsClearBtn = document.getElementById("globalSearchClear");
+const gsSyncClear = () => { if (gsClearBtn) gsClearBtn.hidden = gsInput.value === ""; };
+gsInput.addEventListener("input", gsSyncClear);
+gsClearBtn?.addEventListener("click", () => {
+  gsInput.value = "";
+  gsSyncClear();
+  gsCloseResults();
+  gsInput.focus();
+});
+// Results close when focus leaves the search (Tab away), not only on an outside click.
+// A tap on a result (which may not take focus, e.g. iOS Safari) must not count as leaving.
+let gsPointerInside = false;
+const gsWrap = document.querySelector(".global-search-wrap");
+gsWrap?.addEventListener("pointerdown", () => { gsPointerInside = true; setTimeout(() => { gsPointerInside = false; }, 500); });
+gsWrap?.addEventListener("focusout", event => {
+  if (gsPointerInside) return;
+  if (!event.relatedTarget || !gsWrap.contains(event.relatedTarget)) gsCloseResults();
+});
+// Show the shortcut the platform actually uses.
+if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+  const hint = document.getElementById("globalSearchHint");
+  if (hint) hint.textContent = "⌘K";
+}
+// Phones: a short placeholder that fits instead of one cut off mid-word.
+(function () {
+  const full = gsInput.getAttribute("placeholder");
+  const mq = window.matchMedia("(max-width: 480px)");
+  const apply = () => gsInput.setAttribute("placeholder", mq.matches ? "Search pages, checks, fields…" : full);
+  apply();
+  mq.addEventListener?.("change", apply);
+})();
 let gsDebounceTimer = null;
 gsInput.addEventListener("input", () => {
   gsExpandedDomains = new Set(); // new typing supersedes any "show more" expansion from the previous query
@@ -55199,8 +55856,11 @@ gsInput.addEventListener("focus", () => {
 });
 gsInput.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    gsCloseResults();
-    gsInput.blur();
+    // First Esc closes the results but keeps the query, so it can be refined.
+    event.preventDefault();
+    if (!gsResultsEl.hidden) gsCloseResults();
+    else if (appSearchCompact.matches) setHeaderSearchOpen(false, true);
+    else gsInput.blur();
     return;
   }
   if (!gsFlatResults.length) return;
@@ -55230,6 +55890,7 @@ document.addEventListener("click", event => {
 document.addEventListener("keydown", event => {
   if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
+    if (appSearchCompact.matches) setHeaderSearchOpen(true);
     gsInput.focus();
     gsInput.select();
   }
@@ -55324,7 +55985,7 @@ function flowHeaders() {
   flowTables.forEach(ft => {
     if (!ft.wrap.offsetParent) return;
     const box = ft.wrap.getBoundingClientRect(), head = ft.table.tHead.offsetHeight;
-    const shift = Math.max(0, Math.min(-box.top, box.height - head - 48));
+    const shift = Math.max(0, Math.min(appHeaderHeight() - box.top, box.height - head - 48));
     ft.table.tHead.style.setProperty("--flow-shift", `${Math.round(shift)}px`);
   });
 }
