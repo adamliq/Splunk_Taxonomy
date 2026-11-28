@@ -71,8 +71,8 @@
       content: ""; position: absolute; left: 8px; right: 8px; height: 2px; background: #fff; border-radius: 2px;
     }
     .app-nav-toggle-bars { top: 17px; }
-    .app-nav-toggle-bars::before { content: ""; top: -6px; }
-    .app-nav-toggle-bars::after { content: ""; top: 6px; }
+    .app-nav-toggle-bars::before { content: ""; top: -6px; left: 0; right: 0; }
+    .app-nav-toggle-bars::after { content: ""; top: 6px; left: 0; right: 0; }
     .app-nav-backdrop { display: none; }
     @media (max-width: 900px) {
       .app-nav-toggle { display: block; }
@@ -5225,6 +5225,102 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
 .sot-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .sot-note em { color: var(--text); font-style: normal; }
 
+/* ---------------------------------------------------------------------- *
+ * UI audit fixes: colour, borders, shading and state consistency.
+ * Kept as one override block at the end of the main stylesheet so each
+ * change is easy to review and revert.
+ * ---------------------------------------------------------------------- */
+:root {
+  --field-border: #64748b;   /* 4.55:1 on #f8fafc, 4.76:1 on #fff (WCAG 1.4.11) */
+  --focus-ring: #2f75b5;     /* 4.63:1 on #f8fafc, 4.85:1 on #fff */
+  --focus-ring-on-dark: #ffffff;
+  --link: #1d4ed8;           /* 6.70:1 on #fff */
+  --danger: #b91c1c;         /* 6.47:1 on #fff */
+}
+
+/* Form fields: visible resting boundary and one strong focus state. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { border-color: var(--field-border) !important; }
+.global-search-field input { border-color: transparent !important; }
+input:not([type="checkbox"]):not([type="radio"]):focus-visible, select:focus-visible, textarea:focus-visible,
+.sizing-grid label input[type="number"]:focus {
+  border-color: var(--focus-ring) !important;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.global-search-field input:focus-visible { outline: none; }
+.lal-search input:focus-visible, .obj-search input:focus-visible { outline: none; border-color: transparent !important; }
+/* Disabled fields are exempt from 1.4.11 and should look inactive. */
+input:disabled, select:disabled, textarea:disabled { border-color: #cbd5e1 !important; background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+.global-search-field:focus-within { outline: 2px solid var(--focus-ring-on-dark); outline-offset: 2px; }
+
+/* Invalid fields: colour plus a text message, never colour alone. */
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border: 2px solid var(--danger) !important;
+  background: #fef2f2;
+}
+input[aria-invalid="true"]:focus-visible, input[aria-invalid="true"]:focus { outline-color: var(--danger); border-color: var(--danger) !important; }
+.field-error { display: block; margin-top: 5px; color: var(--danger); font-size: 12.5px; font-weight: 700; }
+.field-error::before { content: "\26A0\FE0E  "; }
+.form-error-summary { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; font-weight: 700; }
+
+/* One focus ring for buttons, links, tabs and cards. */
+a:focus-visible, button:focus-visible, [role="tab"]:focus-visible, [tabindex]:focus-visible:not(input):not(select):not(textarea) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.info-action-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.back-to-top-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Dark surfaces (header, sidebar) get a white ring: >=7:1 on the navy gradient. */
+.app-header a:focus-visible, .app-header button:focus-visible,
+.side-group-trigger:focus-visible, .app-sidebar .page-tab:focus-visible {
+  outline: 2px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+/* Links: one colour everywhere instead of the browser default #0000ee. */
+a:not([class]) { color: var(--link); }
+a:not([class]):hover { color: #1e3a8a; }
+
+/* Sidebar: count badges pass 4.5:1; current sub-page distinct from hover. */
+.side-count { color: #fff; }
+.side-sub .page-tab.active {
+  background: rgba(255,255,255,.16);
+  box-shadow: inset 3px 0 0 #fff;
+  font-weight: 800;
+}
+
+/* One primary-action colour (navy) across the app; purple stays a brand accent. */
+.primary-button,
+.ports-pattern-toolbar button.primary-button { border-color: var(--primary); background: var(--primary); color: #fff; }
+.primary-button:hover,
+.ports-pattern-toolbar button.primary-button:hover { border-color: #173a5c; background: #173a5c; color: #fff; }
+
+/* In-page tabs and view switches use the same underline pattern as .view-tabs,
+   so they no longer look like action buttons. */
+.role-tools-tabs, .role-view-switch { gap: 0 8px; border-bottom: 1px solid var(--border); }
+.role-view-btn {
+  padding: 10px 18px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.role-view-btn:hover:not(.active) { background: none; color: var(--text); }
+.role-view-btn.active { background: none; border-color: transparent; border-bottom-color: var(--primary); color: var(--primary); }
+
+/* Static summary pills read as text, not as clickable filter chips. */
+.patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
+.patterns-stats { gap: 6px 18px; }
+
+/* Home: static output cards are flat; clickable glance tiles show a cue at rest. */
+.info-output-card { background: transparent; border-style: dashed; box-shadow: none; }
+.info-page .info-glance-tile span::after { content: " \203A"; color: var(--focus-ring); font-weight: 800; }
+
   </style>
 </head>
 <body>
@@ -5275,8 +5371,8 @@ ul.tree-list ul.tree-list { padding-left: 18px; border-left: 1px dashed var(--bo
         <button id="showMetricsPage" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="metricsPage">Metrics</button>
       </div>
     </div>
-    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Info">
-      <button id="showInfoPage" class="page-tab active" type="button" role="tab" aria-selected="true" aria-controls="infoPage"><span>Info</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
+    <div class="side-item side-single" role="tablist" aria-orientation="vertical" aria-label="Home">
+      <button id="showInfoPage" class="page-tab active" type="button" role="tab" aria-selected="true" aria-controls="infoPage"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
     </div>
     <div class="side-item" data-group="onboarding">
       <button type="button" class="side-group-trigger" aria-expanded="false"><span>Onboarding</span><span class="side-count" aria-hidden="true"></span><span class="side-chev" aria-hidden="true">&#9662;</span></button>
@@ -12713,7 +12809,7 @@ INGEST PROCESSOR
       </div>
     </section>
 
-    <div class="method-actions"><button id="calculateIndexSizing" type="button">Calculate</button></div>
+    <div class="method-actions"><button id="calculateIndexSizing" class="primary-button" type="button">Calculate</button></div>
     <div id="sizingCalculatorResult" class="sizing-result" aria-live="polite"></div>
   </section>
 
@@ -27250,7 +27346,7 @@ const SIDEBAR_GROUP_LABELS = { calculators: "Calculators", coverage: "Coverage &
 // referencing it from here -- which setActivePage() calls into on every page's first render
 // -- would throw a "used before initialization" error on page load.
 const PAGE_LABELS = {
-  info: "Info", onboarding: "Onboarding flow", taxonomy: "Onboard taxonomy", taxSunburst: "Onboard taxonomy sunburst", objectTaxonomy: "Splunk object taxonomy", sotSunburst: "Splunk object taxonomy sunburst",
+  info: "Home", onboarding: "Onboarding flow", taxonomy: "Onboard taxonomy", taxSunburst: "Onboard taxonomy sunburst", objectTaxonomy: "Splunk object taxonomy", sotSunburst: "Splunk object taxonomy sunburst",
   assessments: "Assessments", sizing: "Sizing calculator", s3calc: "S3 cost calculator",
   refFrameworkOverview: "Framework overview", refConceptDefinitions: "Concepts & definitions",
   refAssessmentMethods: "Assessment methodologies", refStandardsReferences: "Standards & references",
@@ -50735,7 +50831,53 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
   const sv = id => Number(document.getElementById(id)?.value || 0);
   const fmtGB = n => n >= 1024 ? (n / 1024).toFixed(2) + " TB" : n.toFixed(1) + " GB";
 
+  // Validate every visible, enabled number field before calculating, so an
+  // out-of-range or empty value is flagged instead of silently clamped to 0.
+  const sizingPage = document.getElementById("sizingCalculatorPage");
+  const sizingMessage = input => {
+    const min = input.min !== "" ? Number(input.min) : null;
+    const max = input.max !== "" ? Number(input.max) : null;
+    if (input.value.trim() === "" && !input.validity.badInput) return "Enter a value.";
+    if (min !== null && max !== null) return `Enter a number from ${min} to ${max}.`;
+    if (min !== null) return `Enter a number of ${min} or more.`;
+    return "Enter a valid number.";
+  };
+  const clearSizingError = input => {
+    input.removeAttribute("aria-invalid");
+    document.getElementById(input.id + "Error")?.remove();
+    const describedBy = (input.getAttribute("aria-describedby") || "").split(" ").filter(id => id && id !== input.id + "Error");
+    if (describedBy.length) input.setAttribute("aria-describedby", describedBy.join(" ")); else input.removeAttribute("aria-describedby");
+  };
+  const validateSizingInputs = () => {
+    const invalid = [];
+    sizingPage.querySelectorAll('input[type="number"]').forEach(input => {
+      clearSizingError(input);
+      if (input.disabled || !input.offsetParent) return;
+      if (input.value.trim() === "" || !input.checkValidity()) {
+        input.setAttribute("aria-invalid", "true");
+        const msg = document.createElement("span");
+        msg.id = input.id + "Error";
+        msg.className = "field-error";
+        msg.textContent = sizingMessage(input);
+        input.insertAdjacentElement("afterend", msg);
+        input.setAttribute("aria-describedby", ((input.getAttribute("aria-describedby") || "") + " " + msg.id).trim());
+        invalid.push(input);
+      }
+    });
+    return invalid;
+  };
+  sizingPage.addEventListener("input", event => {
+    const input = event.target;
+    if (input.matches('input[type="number"][aria-invalid="true"]') && input.value.trim() !== "" && input.checkValidity()) clearSizingError(input);
+  });
+
   calcBtn.addEventListener("click", () => {
+    const invalidInputs = validateSizingInputs();
+    if (invalidInputs.length) {
+      resultEl.innerHTML = '<div class="form-error-summary" role="alert">' + (invalidInputs.length === 1 ? "1 field needs" : invalidInputs.length + " fields need") + ' a valid value before the sizing can be calculated.</div>';
+      invalidInputs[0].focus();
+      return;
+    }
     const dailyIngest = Math.max(0, sv("sizingDailyIngest"));
     const rawFraction = Math.max(0, sv("sizingRawPct")) / 100;
     const tsidxFraction = Math.max(0, sv("sizingTsidxPct")) / 100;
@@ -54713,7 +54855,7 @@ const GLOBAL_SEARCH_PAGES = [
   { key: "splunkApi", label: "Splunk API" },
   { key: "inputCoverage", label: "Input coverage" },
   { key: "metrics", label: "Metrics" },
-  { key: "info", label: "Info" },
+  { key: "info", label: "Home" },
   { key: "assessments", label: "Assessments" },
   { key: "taxonomy", label: "Onboard taxonomy" },
   { key: "onboarding", label: "Onboarding flow" },
