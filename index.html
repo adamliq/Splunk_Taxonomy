@@ -5331,6 +5331,21 @@ a:not([class]):hover { color: #1e3a8a; }
 .back-to-top-btn { min-width: 44px; min-height: 44px; }
 .app-breadcrumb .crumb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 4px; }
 
+/* Viability calculator: unanswered questions, progress and pending result. */
+select.calc-unanswered { border-style: dashed !important; color: var(--muted); }
+.calc-section-summary-meta.is-complete { background: #dcfce7; color: #166534; }
+.calc-export-hint { flex-basis: 100%; text-align: right; color: var(--muted); font-size: 12px; }
+#exportViabilityCalculator[aria-disabled="true"] { opacity: .6; }
+.calc-pending-card .calc-pending-text { margin: 8px 0 12px; color: #334155; font-size: 13px; line-height: 1.5; }
+.calc-progress { height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.calc-progress-fill { height: 100%; background: var(--primary); }
+.calc-progress-count { margin: 8px 0; font-size: 13px; color: #334155; }
+.calc-remaining { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.calc-remaining li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #334155; }
+.calc-remaining-go { padding: 6px 10px; min-height: 32px; font-size: 12.5px; }
+.calc-remaining-done { color: #166534; font-weight: 800; font-size: 12.5px; }
+.calc-next-section { display: block; margin: 14px 0 0 auto; border-color: var(--primary); color: var(--primary); }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -17673,8 +17688,10 @@ E. Assumptions and unresolved inputs</pre>
           <p>Enter consultation findings to calculate the viability score, question-based security value, question-based technical readiness, question-based operational assurance, supportability impact, reverse-engineering trigger, transport/ingestion complexity, data formatting/parsing complexity, log volume/EPS complexity, analytics/use-case mapping complexity, engineering complexity, implementation effort and recommended next action before detailed design.</p>
         </div>
         <div class="button-group">
-          <button id="resetViabilityCalculator" type="button">Reset calculator</button>
-          <button id="exportViabilityCalculator" class="primary-button" type="button">Export result CSV</button>
+          <button id="fillTypicalViabilityAnswers" type="button" title="Fills every unanswered question with a typical mid-range answer, for a quick estimate">Fill typical answers</button>
+          <button id="resetViabilityCalculator" type="button">Clear answers</button>
+          <button id="exportViabilityCalculator" class="primary-button" type="button" aria-describedby="viabilityExportHint">Export this assessment (CSV)</button>
+          <span id="viabilityExportHint" class="calc-export-hint">Available when every question has an answer.</span>
         </div>
       </div>
       <div class="viability-calculator-body">
@@ -17711,26 +17728,26 @@ E. Assumptions and unresolved inputs</pre>
             <span id="calcOperationalAssuranceOut" class="calc-output calculated">Calculated from questions</span>
             <span id="calcOperationalAssuranceNote" class="calc-readiness-note">Answer the operational assurance questions below. N/A answers are excluded.</span>
           </div>
-          <details class="calc-section calc-question-section">
+          <details class="calc-section calc-question-section" open>
             <summary><span>Security value questions</span><span class="calc-section-summary-meta">15 scored questions</span></summary>
             <fieldset class="calc-section-body">
             <p class="calc-section-intro">These answers calculate the Security Value percentage. Use High/confirmed only when the source has clear business, detection, compliance or incident-response value; use Low/unknown when the value is assumed or not yet proven.</p>
             <div class="calc-question-grid">
-              <div class="calc-field"><label for="calcSecUseCase">Approved security / business use case</label><select id="calcSecUseCase"><option value="3">Approved use case or business requirement</option><option value="2" selected>Use case identified, approval pending</option><option value="1">Potential use case only</option><option value="0">No clear use case</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecLogCoverage">Log coverage for the use case</label><select id="calcSecLogCoverage"><option value="3">Required event coverage confirmed</option><option value="2" selected>Key event coverage likely</option><option value="1">Partial or narrow coverage</option><option value="0">Events do not support the use case</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecDetectionValue">Detection engineering value</label><select id="calcSecDetectionValue"><option value="3">High-value detections enabled</option><option value="2" selected>Useful detections likely</option><option value="1">Limited detection value</option><option value="0">No detection value identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecComplianceValue">Compliance / audit requirement</label><select id="calcSecComplianceValue"><option value="3">Mandatory compliance or audit requirement</option><option value="2" selected>Supports compliance or audit evidence</option><option value="1">Minor compliance benefit</option><option value="0">No compliance driver</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecIncidentResponse">Incident-response value</label><select id="calcSecIncidentResponse"><option value="3">Critical for investigation and response</option><option value="2" selected>Useful during investigations</option><option value="1">Occasional investigation value</option><option value="0">No response value identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecPlatformCriticality">Platform / asset criticality</label><select id="calcSecPlatformCriticality"><option value="3">Crown-jewel or critical platform</option><option value="2" selected>Important production platform</option><option value="1">Low criticality or non-production</option><option value="0">Not important to monitoring scope</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecIdentityAssetContext">Identity / asset context</label><select id="calcSecIdentityAssetContext"><option value="3">Strong identity, asset or privileged activity context</option><option value="2" selected>Useful identity or asset context</option><option value="1">Limited context</option><option value="0">No useful context</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecThreatRelevance">Threat scenario relevance</label><select id="calcSecThreatRelevance"><option value="3">Maps to priority threats / ATT&amp;CK techniques</option><option value="2" selected>Maps to known security scenarios</option><option value="1">Weak or indirect mapping</option><option value="0">No threat relevance identified</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecUniqueness">Uniqueness / gap closure</label><select id="calcSecUniqueness"><option value="3">Fills a major telemetry gap</option><option value="2" selected>Improves existing coverage</option><option value="1">Mostly duplicates existing telemetry</option><option value="0">Fully duplicated or unnecessary</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecActionability">SOC actionability</label><select id="calcSecActionability"><option value="3">Events support clear triage/action</option><option value="2" selected>Likely actionable with enrichment</option><option value="1">Low actionability without major work</option><option value="0">Not actionable</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAdminConfigEvents">Admin / configuration events</label><select id="calcSecAdminConfigEvents"><option value="3">Admin and config-change events available</option><option value="2" selected>Some admin/config events available</option><option value="1">Limited administrative visibility</option><option value="0">No admin/config visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAuthAccessEvents">Authentication / access events</label><select id="calcSecAuthAccessEvents"><option value="3">Authentication and access events available</option><option value="2" selected>Partial access visibility</option><option value="1">Limited access indicators only</option><option value="0">No access visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecAlertSeverityEvents">Security alerts / severity</label><select id="calcSecAlertSeverityEvents"><option value="3">Native alerts and useful severity available</option><option value="2" selected>Alerts or severity mostly usable</option><option value="1">Low-fidelity alerts only</option><option value="0">No alert/severity value</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecRetentionForensics">Retention / forensic value</label><select id="calcSecRetentionForensics"><option value="3">High forensic and historical value</option><option value="2" selected>Useful for lookback/investigation</option><option value="1">Short-lived or niche value</option><option value="0">No retained investigation value</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcSecStakeholderPriority">Stakeholder priority</label><select id="calcSecStakeholderPriority"><option value="3">High-priority stakeholder demand</option><option value="2" selected>Stakeholder interest confirmed</option><option value="1">Low priority or optional</option><option value="0">No stakeholder demand</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecUseCase">Approved security / business use case</label><select id="calcSecUseCase" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Approved use case or business requirement</option><option value="2">Use case identified, approval pending</option><option value="1">Potential use case only</option><option value="0">No clear use case</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecLogCoverage">Log coverage for the use case</label><select id="calcSecLogCoverage" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Required event coverage confirmed</option><option value="2">Key event coverage likely</option><option value="1">Partial or narrow coverage</option><option value="0">Events do not support the use case</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecDetectionValue">Detection engineering value</label><select id="calcSecDetectionValue" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High-value detections enabled</option><option value="2">Useful detections likely</option><option value="1">Limited detection value</option><option value="0">No detection value identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecComplianceValue">Compliance / audit requirement</label><select id="calcSecComplianceValue" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Mandatory compliance or audit requirement</option><option value="2">Supports compliance or audit evidence</option><option value="1">Minor compliance benefit</option><option value="0">No compliance driver</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecIncidentResponse">Incident-response value</label><select id="calcSecIncidentResponse" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Critical for investigation and response</option><option value="2">Useful during investigations</option><option value="1">Occasional investigation value</option><option value="0">No response value identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecPlatformCriticality">Platform / asset criticality</label><select id="calcSecPlatformCriticality" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Crown-jewel or critical platform</option><option value="2">Important production platform</option><option value="1">Low criticality or non-production</option><option value="0">Not important to monitoring scope</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecIdentityAssetContext">Identity / asset context</label><select id="calcSecIdentityAssetContext" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Strong identity, asset or privileged activity context</option><option value="2">Useful identity or asset context</option><option value="1">Limited context</option><option value="0">No useful context</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecThreatRelevance">Threat scenario relevance</label><select id="calcSecThreatRelevance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Maps to priority threats / ATT&amp;CK techniques</option><option value="2">Maps to known security scenarios</option><option value="1">Weak or indirect mapping</option><option value="0">No threat relevance identified</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecUniqueness">Uniqueness / gap closure</label><select id="calcSecUniqueness" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Fills a major telemetry gap</option><option value="2">Improves existing coverage</option><option value="1">Mostly duplicates existing telemetry</option><option value="0">Fully duplicated or unnecessary</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecActionability">SOC actionability</label><select id="calcSecActionability" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Events support clear triage/action</option><option value="2">Likely actionable with enrichment</option><option value="1">Low actionability without major work</option><option value="0">Not actionable</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAdminConfigEvents">Admin / configuration events</label><select id="calcSecAdminConfigEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Admin and config-change events available</option><option value="2">Some admin/config events available</option><option value="1">Limited administrative visibility</option><option value="0">No admin/config visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAuthAccessEvents">Authentication / access events</label><select id="calcSecAuthAccessEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Authentication and access events available</option><option value="2">Partial access visibility</option><option value="1">Limited access indicators only</option><option value="0">No access visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecAlertSeverityEvents">Security alerts / severity</label><select id="calcSecAlertSeverityEvents" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Native alerts and useful severity available</option><option value="2">Alerts or severity mostly usable</option><option value="1">Low-fidelity alerts only</option><option value="0">No alert/severity value</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecRetentionForensics">Retention / forensic value</label><select id="calcSecRetentionForensics" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High forensic and historical value</option><option value="2">Useful for lookback/investigation</option><option value="1">Short-lived or niche value</option><option value="0">No retained investigation value</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcSecStakeholderPriority">Stakeholder priority</label><select id="calcSecStakeholderPriority" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">High-priority stakeholder demand</option><option value="2">Stakeholder interest confirmed</option><option value="1">Low priority or optional</option><option value="0">No stakeholder demand</option><option value="na">N/A</option></select></div>
             </div>
           </fieldset>
           </details>
@@ -17741,7 +17758,7 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field">
             <label for="calcCustomRequired">Is a custom solution required?</label><span class="calc-help">Select Yes when the source cannot use a certified TA, supported API input, standard syslog/agent path, or other repeatable ingestion method.</span>
-            <select id="calcCustomRequired">
+            <select id="calcCustomRequired" data-typical="No" class="calc-question-select"><option value="">Not answered</option>
               <option value="No">No — standard supported onboarding path is expected</option>
               <option value="Yes">Yes — custom script, parser, add-on or routing logic is required</option>
               <option value="Unknown">Unknown — not enough evidence to determine yet</option>
@@ -17749,7 +17766,7 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcCustomType">Custom or integration approach</label><span class="calc-help">Describe the likely build path, such as supported add-on/API, custom REST polling, custom parser, routing logic, or still to be confirmed.</span>
-            <select id="calcCustomType">
+            <select id="calcCustomType" data-typical="None required" class="calc-question-select"><option value="">Not answered</option>
               <option value="None required">None required — certified TA, supported connector or standard path should be enough</option>
               <option value="Supported add-on or API input">Supported add-on or API input — packaged or repeatable ingestion path exists</option>
               <option value="Custom REST/API polling script">Custom REST/API polling script — build polling, pagination, checkpointing and retries</option>
@@ -17758,7 +17775,7 @@ E. Assumptions and unresolved inputs</pre>
               <option value="To be confirmed">To be confirmed — integration approach is not yet known</option>
             </select>
           </div>
-              <div class="calc-field"><label for="calcDocumentation">Documentation availability &amp; accessibility</label><span class="calc-help">Assess whether product, API, audit-log and integration documentation is easy to access, current, searchable and usable by the onboarding team.</span><select id="calcDocumentation">
+              <div class="calc-field"><label for="calcDocumentation">Documentation availability &amp; accessibility</label><span class="calc-help">Assess whether product, API, audit-log and integration documentation is easy to access, current, searchable and usable by the onboarding team.</span><select id="calcDocumentation" data-typical="Exceptional" class="calc-question-select"><option value="">Not answered</option>
                 <option value="Exceptional">Exceptional: Publicly hosted or instant SSO access. 24/7 uptime. Fully searchable index.</option>
                 <option value="Good">Good: Access requires a quick login portal. Minor downtime or slow search indexing. Formats are standard.</option>
                 <option value="Fair">Fair: Kept behind a manual gate. Must email an account manager for copies. Documents are heavily restricted.</option>
@@ -17767,7 +17784,7 @@ E. Assumptions and unresolved inputs</pre>
               </select></div>
               <div class="calc-field">
             <label for="calcSchemaDiscovery">Data schema availability &amp; accessibility</label><span class="calc-help">Assess whether field dictionaries, API schemas, table layouts, object relationships, data types and constraints are documented and accessible.</span>
-            <select id="calcSchemaDiscovery">
+            <select id="calcSchemaDiscovery" data-typical="Exceptional" class="calc-question-select"><option value="">Not answered</option>
               <option value="Exceptional">Exceptional: Publicly hosted or instant SSO access. 24/7 uptime. Complete, live, machine-readable schemas (Swagger/GraphQL). Every table, field, data type, relationship, and constraint is fully documented in a data dictionary.</option>
               <option value="Good">Good: Mostly complete with fast access. Minor gaps in edge-case fields, but core objects and tables are fully mapped. Available via static documentation portals with standard formatting.</option>
               <option value="Fair">Fair: Partially complete and gated access. Must request diagrams manually. Core fields exist, but metadata (data types, lengths, nullability rules) is missing or vague.</option>
@@ -17777,7 +17794,7 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcSampleEvents">Sample events available for validation</label><span class="calc-help">Use Yes only when real or representative raw events are available for parsing, timestamp, field, CIM and detection validation.</span>
-            <select id="calcSampleEvents">
+            <select id="calcSampleEvents" data-typical="Yes" class="calc-question-select"><option value="">Not answered</option>
               <option value="Yes">Yes — real or representative raw events are available</option>
               <option value="Partial">Partial — limited samples or only screenshots/examples available</option>
               <option value="No">No — no usable sample events available yet</option>
@@ -17785,113 +17802,113 @@ E. Assumptions and unresolved inputs</pre>
           </div>
               <div class="calc-field">
             <label for="calcVolumeKnown">EPS / volume estimate confidence</label><span class="calc-help">Assess whether expected EPS, daily GB, peak bursts and retention/cost impact are known enough for sizing and approval.</span>
-            <select id="calcVolumeKnown">
+            <select id="calcVolumeKnown" data-typical="Estimate" class="calc-question-select"><option value="">Not answered</option>
               <option value="Known">Known — EPS, daily GB and peak volume are measured or approved</option>
-              <option value="Estimate" selected>Estimate — rough volume is available but needs validation</option>
+              <option value="Estimate">Estimate — rough volume is available but needs validation</option>
               <option value="Unknown">Unknown — EPS, daily GB or peak volume is not known</option>
             </select>
           </div>
-              <div class="calc-field"><label for="calcTechIntegrationPath">Source integration or export path</label><span class="calc-help">Can the source reliably send, expose or export the required logs through a supported connector, API, syslog, database or file path?</span><select id="calcTechIntegrationPath">
+              <div class="calc-field"><label for="calcTechIntegrationPath">Source integration or export path</label><span class="calc-help">Can the source reliably send, expose or export the required logs through a supported connector, API, syslog, database or file path?</span><select id="calcTechIntegrationPath" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Confirmed supported path — connector/API/export/syslog route is proven and approved</option>
-              <option value="2" selected>Viable path identified — likely route known but validation or approval remains</option>
+              <option value="2">Viable path identified — likely route known but validation or approval remains</option>
               <option value="1">Candidate path only — feasibility still needs proof</option>
               <option value="0">Unknown or no viable path — no confirmed way to collect the logs</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechSupportPath">Splunk / vendor support path</label><span class="calc-help">Indicates whether onboarding can use a certified Splunk TA, a standard vendor export/API, a custom integration, or no known supported path.</span><select id="calcTechSupportPath">
+              <div class="calc-field"><label for="calcTechSupportPath">Splunk / vendor support path</label><span class="calc-help">Indicates whether onboarding can use a certified Splunk TA, a standard vendor export/API, a custom integration, or no known supported path.</span><select id="calcTechSupportPath" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Certified TA available — prebuilt Splunk Technology Add-on or supported connector exists</option>
-              <option value="2" selected>API/export ingest — standard path exists but onboarding build is required</option>
+              <option value="2">API/export ingest — standard path exists but onboarding build is required</option>
               <option value="1">Custom integration only — bespoke script, modular input, parser or routing required</option>
               <option value="0">No supported path / unknown — not viable yet or not assessed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechLogLocation">Log location and access</label><span class="calc-help">Do we know where the events live, which event types are needed, and whether the collection account or collector can access them?</span><select id="calcTechLogLocation">
+              <div class="calc-field"><label for="calcTechLogLocation">Log location and access</label><span class="calc-help">Do we know where the events live, which event types are needed, and whether the collection account or collector can access them?</span><select id="calcTechLogLocation" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Confirmed and accessible — event location and access path are proven</option>
-              <option value="2" selected>Known, access pending — location is known but permission or account access remains</option>
+              <option value="2">Known, access pending — location is known but permission or account access remains</option>
               <option value="1">Likely, not proven — expected location needs validation</option>
               <option value="0">Unknown or inaccessible — events cannot yet be located or reached</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechEnablement">Log enablement and licensing</label><span class="calc-help">Confirms whether the required audit/security logs are enabled and whether any licence, plan, feature flag or subscription is required.</span><select id="calcTechEnablement">
+              <div class="calc-field"><label for="calcTechEnablement">Log enablement and licensing</label><span class="calc-help">Confirms whether the required audit/security logs are enabled and whether any licence, plan, feature flag or subscription is required.</span><select id="calcTechEnablement" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Already enabled or no change needed — required logs are already generated</option>
-              <option value="2" selected>Configuration/licence available — enablement is understood and achievable</option>
+              <option value="2">Configuration/licence available — enablement is understood and achievable</option>
               <option value="1">Dependency or approval required — vendor, platform or licensing action remains</option>
               <option value="0">Unavailable or unknown — logging cannot be enabled or status is unknown</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechPrerequisites">Source platform prerequisites</label><span class="calc-help">Checks whether required tenant IDs, subscriptions, endpoints, namespaces, database details, scopes, APIs or source-side settings are known.</span><select id="calcTechPrerequisites">
+              <div class="calc-field"><label for="calcTechPrerequisites">Source platform prerequisites</label><span class="calc-help">Checks whether required tenant IDs, subscriptions, endpoints, namespaces, database details, scopes, APIs or source-side settings are known.</span><select id="calcTechPrerequisites" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Complete — tenant IDs, endpoints, scopes, subscriptions and source settings are known</option>
-              <option value="2" selected>Mostly known — minor details still need confirmation</option>
+              <option value="2">Mostly known — minor details still need confirmation</option>
               <option value="1">Partially known — several prerequisites still need discovery</option>
               <option value="0">Unknown — prerequisite details are not available</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechAuthentication">Authentication and credential model</label><span class="calc-help">Confirms the credential method, approval path and ownership for API keys, OAuth apps, service accounts, certificates or tokens.</span><select id="calcTechAuthentication">
+              <div class="calc-field"><label for="calcTechAuthentication">Authentication and credential model</label><span class="calc-help">Confirms the credential method, approval path and ownership for API keys, OAuth apps, service accounts, certificates or tokens.</span><select id="calcTechAuthentication" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Approved service credential model — ownership, access and rotation are agreed</option>
-              <option value="2" selected>Known, approval pending — credential type is known but approval remains</option>
+              <option value="2">Known, approval pending — credential type is known but approval remains</option>
               <option value="1">Unclear or manual workaround — credential design is weak or not operationally suitable</option>
               <option value="0">Not possible or unknown — no workable authentication method confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechNetwork">Network and firewall path</label><span class="calc-help">Confirms ports, proxy, allowlists, private endpoints, routing and firewall/security-zone paths between the source, collectors and Splunk.</span><select id="calcTechNetwork">
+              <div class="calc-field"><label for="calcTechNetwork">Network and firewall path</label><span class="calc-help">Confirms ports, proxy, allowlists, private endpoints, routing and firewall/security-zone paths between the source, collectors and Splunk.</span><select id="calcTechNetwork" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Approved path available — ports, proxy, routing and firewall path are approved</option>
-              <option value="2" selected>Ports/proxy known, approval pending — network design is known but not yet approved</option>
+              <option value="2">Ports/proxy known, approval pending — network design is known but not yet approved</option>
               <option value="1">Complex or unclear path — security-zone, proxy or routing issues remain</option>
               <option value="0">Blocked or unknown — no network path is confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechEncryption">Encryption and certificate trust</label><span class="calc-help">Checks TLS, certificate chain, mTLS, CA trust, certificate ownership and whether encryption meets platform/security requirements.</span><select id="calcTechEncryption">
+              <div class="calc-field"><label for="calcTechEncryption">Encryption and certificate trust</label><span class="calc-help">Checks TLS, certificate chain, mTLS, CA trust, certificate ownership and whether encryption meets platform/security requirements.</span><select id="calcTechEncryption" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">TLS/certificates confirmed — trust chain and encryption requirements are known</option>
-              <option value="2" selected>Design known, validation pending — encryption approach needs testing</option>
+              <option value="2">Design known, validation pending — encryption approach needs testing</option>
               <option value="1">Limitations require review — certificate, TLS or trust constraints need assessment</option>
               <option value="0">Not acceptable or unknown — encryption path is not viable or not known</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechDataFormat">Raw event structure / data format</label><span class="calc-help">Describes how predictable the raw data is, such as JSON, CEF, key-value, syslog, CSV, multi-line or proprietary text.</span><select id="calcTechDataFormat">
+              <div class="calc-field"><label for="calcTechDataFormat">Raw event structure / data format</label><span class="calc-help">Describes how predictable the raw data is, such as JSON, CEF, key-value, syslog, CSV, multi-line or proprietary text.</span><select id="calcTechDataFormat" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Structured and documented — predictable JSON/CEF/key-value/schema-backed events</option>
-              <option value="2" selected>Known, parser/config required — format is understood but needs configuration</option>
+              <option value="2">Known, parser/config required — format is understood but needs configuration</option>
               <option value="1">Semi-structured or proprietary — parsing design still needs work</option>
               <option value="0">Unknown — raw event structure has not been confirmed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechTimeQuality">Timestamp and timezone quality</label><span class="calc-help">Confirms whether event time is present, parseable, accurate, timezone-aware and not dependent on ingestion time.</span><select id="calcTechTimeQuality">
+              <div class="calc-field"><label for="calcTechTimeQuality">Timestamp and timezone quality</label><span class="calc-help">Confirms whether event time is present, parseable, accurate, timezone-aware and not dependent on ingestion time.</span><select id="calcTechTimeQuality" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Reliable timestamp and timezone — event time is present, accurate and parseable</option>
-              <option value="2" selected>Known, validation pending — expected to work but needs test events</option>
+              <option value="2">Known, validation pending — expected to work but needs test events</option>
               <option value="1">Partial or inconsistent — timestamp or timezone quality may need remediation</option>
               <option value="0">Unknown or unreliable — event time cannot be trusted yet</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechParsing">Parser and sourcetype readiness</label><span class="calc-help">Checks whether a TA, parser, sourcetype, props/transforms or field extraction approach already exists or must be created.</span><select id="calcTechParsing">
+              <div class="calc-field"><label for="calcTechParsing">Parser and sourcetype readiness</label><span class="calc-help">Checks whether a TA, parser, sourcetype, props/transforms or field extraction approach already exists or must be created.</span><select id="calcTechParsing" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Add-on/parser ready — sourcetype, props/transforms or TA already supports the events</option>
-              <option value="2" selected>Minor configuration required — parser exists but needs tuning or validation</option>
+              <option value="2">Minor configuration required — parser exists but needs tuning or validation</option>
               <option value="1">Custom parsing required — field extraction, sourcetype or transforms must be built</option>
               <option value="0">Unknown — parser or sourcetype readiness has not been assessed</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechFields">Required fields known</label><span class="calc-help">Confirms the fields needed for detection, CIM, entity mapping and investigation, such as user, src, dest, action, status and object.</span><select id="calcTechFields">
+              <div class="calc-field"><label for="calcTechFields">Required fields known</label><span class="calc-help">Confirms the fields needed for detection, CIM, entity mapping and investigation, such as user, src, dest, action, status and object.</span><select id="calcTechFields" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Required fields documented — detection/CIM/investigation fields are known</option>
-              <option value="2" selected>Key fields known — core fields are known but some mapping detail remains</option>
+              <option value="2">Key fields known — core fields are known but some mapping detail remains</option>
               <option value="1">Partial field list — field coverage is incomplete</option>
               <option value="0">Unknown — required fields have not been identified</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechCim">CIM / detection mapping</label><span class="calc-help">Confirms whether fields can map to Splunk CIM or the detection schema needed by existing correlation searches and dashboards.</span><select id="calcTechCim">
+              <div class="calc-field"><label for="calcTechCim">CIM / detection mapping</label><span class="calc-help">Confirms whether fields can map to Splunk CIM or the detection schema needed by existing correlation searches and dashboards.</span><select id="calcTechCim" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">CIM/use-case mapping known — fields map to the target detection/data model</option>
-              <option value="2" selected>Partial mapping available — core mapping exists but needs validation</option>
+              <option value="2">Partial mapping available — core mapping exists but needs validation</option>
               <option value="1">Custom mapping required — normalisation or enrichment must be designed</option>
               <option value="0">Unknown — no detection/CIM/ASIM/ECS mapping exists yet</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechCapacity">Capacity and cost impact</label><span class="calc-help">Assesses whether expected storage, licence, index, retention, filtering and infrastructure impact are known and accepted.</span><select id="calcTechCapacity">
+              <div class="calc-field"><label for="calcTechCapacity">Capacity and cost impact</label><span class="calc-help">Assesses whether expected storage, licence, index, retention, filtering and infrastructure impact are known and accepted.</span><select id="calcTechCapacity" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Capacity and cost accepted — storage, licence, retention and index impact are approved</option>
-              <option value="2" selected>Estimate available — sizing exists but needs validation or approval</option>
+              <option value="2">Estimate available — sizing exists but needs validation or approval</option>
               <option value="1">Incomplete estimate — cost, storage or retention impact is only partially known</option>
               <option value="0">Unknown or unacceptable — capacity/cost impact is not viable or not known</option>
               <option value="na">N/A</option>
             </select></div>
-              <div class="calc-field"><label for="calcTechRouting">Routing and architecture fit</label><span class="calc-help">Confirms the target architecture, such as direct to Splunk Cloud/on-prem, heavy forwarder, syslog server, ingest processor or security-zone intermediary.</span><select id="calcTechRouting">
+              <div class="calc-field"><label for="calcTechRouting">Routing and architecture fit</label><span class="calc-help">Confirms the target architecture, such as direct to Splunk Cloud/on-prem, heavy forwarder, syslog server, ingest processor or security-zone intermediary.</span><select id="calcTechRouting" data-typical="2" class="calc-question-select"><option value="">Not answered</option>
               <option value="3">Architecture selected — target route, collector, index and destination are agreed</option>
-              <option value="2" selected>Candidate architecture identified — likely design exists but needs approval</option>
+              <option value="2">Candidate architecture identified — likely design exists but needs approval</option>
               <option value="1">Intermediary or route unclear — collector, processor or security-zone path is unresolved</option>
               <option value="0">No approved route — architecture is blocked or unknown</option>
               <option value="na">N/A</option>
@@ -17907,8 +17924,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcTransportIngestionMethod">Transport &amp; ingestion method</label>
-                <select id="calcTransportIngestionMethod">
-                  <option value="native-cloud" selected>Low - Native SIEM cloud-to-cloud connector / supported cloud integration</option>
+                <select id="calcTransportIngestionMethod" data-typical="native-cloud" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="native-cloud">Low - Native SIEM cloud-to-cloud connector / supported cloud integration</option>
                   <option value="standard-api">Low - Standard vendor API or supported add-on/API input</option>
                   <option value="syslog">Medium - Standard syslog over UDP/TCP/TLS</option>
                   <option value="agent">Medium - Lightweight pre-configured agent such as Splunk Universal Forwarder / Winlogbeat</option>
@@ -17933,8 +17950,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcDataFormattingParsing">Data formatting &amp; parsing method</label>
-                <select id="calcDataFormattingParsing">
-                  <option value="native-parser" selected>Low - Natively supported vendor format / SIEM add-on parser exists</option>
+                <select id="calcDataFormattingParsing" data-typical="native-parser" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="native-parser">Low - Natively supported vendor format / SIEM add-on parser exists</option>
                   <option value="structured-parser">Low - Structured JSON, CEF or LEEF with existing parser</option>
                   <option value="semi-structured-modify">Medium - Semi-structured logs requiring parser modifications</option>
                   <option value="custom-app-modify">Medium - Custom application logs where an existing parser needs changes</option>
@@ -17959,8 +17976,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcLogVolumeEpsProfile">Log volume &amp; EPS profile</label>
-                <select id="calcLogVolumeEpsProfile">
-                  <option value="low-predictable" selected>Low - Low EPS and predictable volume, such as IAM console logins</option>
+                <select id="calcLogVolumeEpsProfile" data-typical="low-predictable" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="low-predictable">Low - Low EPS and predictable volume, such as IAM console logins</option>
                   <option value="low-existing-capacity">Low - Low to moderate predictable volume with existing SIEM capacity available</option>
                   <option value="medium-fluctuating">Medium - Moderate, fluctuating volume requiring basic load balancing or filtering at the edge</option>
                   <option value="high-noisy">High - Massive or noisy dataset, such as firewall traffic, DNS query logs or endpoint EDR telemetry</option>
@@ -17983,8 +18000,8 @@ E. Assumptions and unresolved inputs</pre>
             <div class="calc-question-grid">
               <div class="calc-field wide">
                 <label for="calcAnalyticsUseCaseMapping">Analytics / use case mapping profile</label>
-                <select id="calcAnalyticsUseCaseMapping">
-                  <option value="compliance-storage" selected>Low - Compliance-only storage / no active alerting required</option>
+                <select id="calcAnalyticsUseCaseMapping" data-typical="compliance-storage" class="calc-question-select"><option value="">Not answered</option>
+                  <option value="compliance-storage">Low - Compliance-only storage / no active alerting required</option>
                   <option value="ootb-vendor-rules">Low - Out-of-the-box vendor detection rules or content pack exists</option>
                   <option value="schema-mapping-existing-rules">Medium - Map custom fields to Splunk CIM, Elastic ECS or Sentinel ASIM for existing correlation rules</option>
                   <option value="custom-field-normalisation">Medium - Custom field normalisation or enrichment required before existing detections work</option>
@@ -18073,21 +18090,21 @@ E. Assumptions and unresolved inputs</pre>
             <fieldset class="calc-section-body">
             <p class="calc-section-intro">These answers calculate the Operational Assurance percentage. Use Confirmed/ready only when ownership, support and operating evidence are known; use Partial when a support assumption still needs validation.</p>
             <div class="calc-question-grid">
-              <div class="calc-field"><label for="calcOpsBusinessOwner">Business / platform owner</label><select id="calcOpsBusinessOwner"><option value="3">Named owner accountable</option><option value="2" selected>Owner identified, confirmation pending</option><option value="1">Candidate owner only</option><option value="0">Unknown or disputed</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsTechnicalOwner">Technical owner</label><select id="calcOpsTechnicalOwner"><option value="3">Named technical owner/team</option><option value="2" selected>Likely team identified</option><option value="1">Shared/unclear responsibility</option><option value="0">No technical owner</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsSupportModel">Support model</label><select id="calcOpsSupportModel"><option value="3">Support model and SLA confirmed</option><option value="2" selected>Support path identified</option><option value="1">Ad-hoc support only</option><option value="0">No support model</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsCustomSupport">Custom-solution support ownership</label><select id="calcOpsCustomSupport"><option value="3">Custom owner, repo and maintenance confirmed</option><option value="2" selected>Owner likely; handover required</option><option value="1">Temporary / consultant-owned</option><option value="0">No owner for custom solution</option><option value="na">N/A / no custom solution</option></select></div>
-              <div class="calc-field"><label for="calcOpsRunbook">Runbook / operating procedure</label><select id="calcOpsRunbook"><option value="3">Runbook exists and is current</option><option value="2" selected>Runbook can be produced</option><option value="1">Partial notes only</option><option value="0">No runbook path</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsMonitoring">Failure monitoring</label><select id="calcOpsMonitoring"><option value="3">Health checks and alerts defined</option><option value="2" selected>Monitoring approach identified</option><option value="1">Manual checking only</option><option value="0">No failure monitoring</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsDataQuality">Data-quality monitoring</label><select id="calcOpsDataQuality"><option value="3">Freshness, volume, parsing and field checks defined</option><option value="2" selected>Core checks identified</option><option value="1">Limited checks only</option><option value="0">No data-quality checks</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsCredentialRotation">Credential / certificate rotation</label><select id="calcOpsCredentialRotation"><option value="3">Rotation owner and process confirmed</option><option value="2" selected>Process known; owner pending</option><option value="1">Manual / undocumented process</option><option value="0">Unknown or unsupported</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsPrivacyCompliance">Privacy / compliance handling</label><select id="calcOpsPrivacyCompliance"><option value="3">Approved handling and access controls</option><option value="2" selected>Requirements known, approval pending</option><option value="1">Sensitive data possible; review required</option><option value="0">Unresolved compliance blocker</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsIndexRetention">Index / retention ownership</label><select id="calcOpsIndexRetention"><option value="3">Index, retention and access agreed</option><option value="2" selected>Candidate index/retention identified</option><option value="1">Retention/access unclear</option><option value="0">No destination ownership</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsChangeManagement">Change-management path</label><select id="calcOpsChangeManagement"><option value="3">Change process and approvers confirmed</option><option value="2" selected>Change path identified</option><option value="1">Informal change path</option><option value="0">Unknown change process</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsSchemaChange">Schema / API change notification</label><select id="calcOpsSchemaChange"><option value="3">Vendor/source change notifications confirmed</option><option value="2" selected>Likely notification path</option><option value="1">Manual monitoring needed</option><option value="0">No schema/API change visibility</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsTestingAcceptance">Testing / acceptance criteria</label><select id="calcOpsTestingAcceptance"><option value="3">Acceptance criteria and test owner confirmed</option><option value="2" selected>Core criteria identified</option><option value="1">Partial testing only</option><option value="0">No acceptance criteria</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsEscalation">Escalation path</label><select id="calcOpsEscalation"><option value="3">Escalation path confirmed</option><option value="2" selected>Likely path identified</option><option value="1">Unclear / informal path</option><option value="0">No escalation path</option><option value="na">N/A</option></select></div>
-              <div class="calc-field"><label for="calcOpsOperationalHandover">Operational handover</label><select id="calcOpsOperationalHandover"><option value="3">Handover plan and accepting team confirmed</option><option value="2" selected>Handover required and planned</option><option value="1">Handover not yet planned</option><option value="0">No accepting operations team</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsBusinessOwner">Business / platform owner</label><select id="calcOpsBusinessOwner" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Named owner accountable</option><option value="2">Owner identified, confirmation pending</option><option value="1">Candidate owner only</option><option value="0">Unknown or disputed</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsTechnicalOwner">Technical owner</label><select id="calcOpsTechnicalOwner" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Named technical owner/team</option><option value="2">Likely team identified</option><option value="1">Shared/unclear responsibility</option><option value="0">No technical owner</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsSupportModel">Support model</label><select id="calcOpsSupportModel" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Support model and SLA confirmed</option><option value="2">Support path identified</option><option value="1">Ad-hoc support only</option><option value="0">No support model</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsCustomSupport">Custom-solution support ownership</label><select id="calcOpsCustomSupport" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Custom owner, repo and maintenance confirmed</option><option value="2">Owner likely; handover required</option><option value="1">Temporary / consultant-owned</option><option value="0">No owner for custom solution</option><option value="na">N/A / no custom solution</option></select></div>
+              <div class="calc-field"><label for="calcOpsRunbook">Runbook / operating procedure</label><select id="calcOpsRunbook" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Runbook exists and is current</option><option value="2">Runbook can be produced</option><option value="1">Partial notes only</option><option value="0">No runbook path</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsMonitoring">Failure monitoring</label><select id="calcOpsMonitoring" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Health checks and alerts defined</option><option value="2">Monitoring approach identified</option><option value="1">Manual checking only</option><option value="0">No failure monitoring</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsDataQuality">Data-quality monitoring</label><select id="calcOpsDataQuality" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Freshness, volume, parsing and field checks defined</option><option value="2">Core checks identified</option><option value="1">Limited checks only</option><option value="0">No data-quality checks</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsCredentialRotation">Credential / certificate rotation</label><select id="calcOpsCredentialRotation" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Rotation owner and process confirmed</option><option value="2">Process known; owner pending</option><option value="1">Manual / undocumented process</option><option value="0">Unknown or unsupported</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsPrivacyCompliance">Privacy / compliance handling</label><select id="calcOpsPrivacyCompliance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Approved handling and access controls</option><option value="2">Requirements known, approval pending</option><option value="1">Sensitive data possible; review required</option><option value="0">Unresolved compliance blocker</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsIndexRetention">Index / retention ownership</label><select id="calcOpsIndexRetention" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Index, retention and access agreed</option><option value="2">Candidate index/retention identified</option><option value="1">Retention/access unclear</option><option value="0">No destination ownership</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsChangeManagement">Change-management path</label><select id="calcOpsChangeManagement" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Change process and approvers confirmed</option><option value="2">Change path identified</option><option value="1">Informal change path</option><option value="0">Unknown change process</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsSchemaChange">Schema / API change notification</label><select id="calcOpsSchemaChange" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Vendor/source change notifications confirmed</option><option value="2">Likely notification path</option><option value="1">Manual monitoring needed</option><option value="0">No schema/API change visibility</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsTestingAcceptance">Testing / acceptance criteria</label><select id="calcOpsTestingAcceptance" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Acceptance criteria and test owner confirmed</option><option value="2">Core criteria identified</option><option value="1">Partial testing only</option><option value="0">No acceptance criteria</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsEscalation">Escalation path</label><select id="calcOpsEscalation" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Escalation path confirmed</option><option value="2">Likely path identified</option><option value="1">Unclear / informal path</option><option value="0">No escalation path</option><option value="na">N/A</option></select></div>
+              <div class="calc-field"><label for="calcOpsOperationalHandover">Operational handover</label><select id="calcOpsOperationalHandover" data-typical="2" class="calc-question-select"><option value="">Not answered</option><option value="3">Handover plan and accepting team confirmed</option><option value="2">Handover required and planned</option><option value="1">Handover not yet planned</option><option value="0">No accepting operations team</option><option value="na">N/A</option></select></div>
             </div>
           </fieldset>
           </details>
@@ -18103,8 +18120,8 @@ E. Assumptions and unresolved inputs</pre>
       <select id="viabilityReverseFilter" aria-label="Filter by reverse engineering"><option value="">Reverse engineering: all</option></select>
       <select id="viabilityOwnerFilter" aria-label="Filter by owner"><option value="">All owners</option></select>
       <div class="button-group">
-        <button id="resetViability" type="button">Reset</button>
-        <button id="exportViability" class="primary-button" type="button">Export visible CSV</button>
+        <button id="resetViability" type="button">Clear filters</button>
+        <button id="exportViability" type="button">Export filtered records (CSV)</button>
       </div>
     </div>
 
@@ -28874,8 +28891,84 @@ function renderViabilityRadar(result) {
   </div>`;
 }
 
+// Progress through the calculator questions. The score is only shown once every question has
+// an answer, so an untouched calculator can no longer look like a finished assessment.
+function viabilityCalcSections() {
+  return [...viabilityCalculatorForm.querySelectorAll(":scope > details.calc-question-section")];
+}
+function viabilityCalcProgress() {
+  const sections = viabilityCalcSections().map(section => {
+    const selects = [...section.querySelectorAll("select.calc-question-select")];
+    const answered = selects.filter(select => select.value !== "").length;
+    return { section, title: section.querySelector("summary span")?.textContent || "Questions", selects, answered, total: selects.length };
+  });
+  const total = sections.reduce((sum, x) => sum + x.total, 0);
+  const answered = sections.reduce((sum, x) => sum + x.answered, 0);
+  return { sections, total, answered, complete: answered === total };
+}
+function updateViabilityProgressUi(progress) {
+  viabilityCalculatorForm.querySelectorAll("select.calc-question-select").forEach(select => {
+    select.classList.toggle("calc-unanswered", select.value === "");
+  });
+  viabilityCalculatorForm.querySelectorAll("details.calc-question-section").forEach(section => {
+    const meta = section.querySelector(":scope > summary .calc-section-summary-meta");
+    if (!meta) return;
+    if (!meta.dataset.base) meta.dataset.base = meta.textContent;
+    const selects = [...section.querySelectorAll("select.calc-question-select")];
+    const answered = selects.filter(select => select.value !== "").length;
+    meta.textContent = `${answered} of ${selects.length} answered`;
+    meta.classList.toggle("is-complete", answered === selects.length);
+    meta.title = meta.dataset.base;
+  });
+  const outputs = [["calcSecurityValueOut", "calcSecurityValueNote"], ["calcTechnicalReadinessOut", "calcTechnicalReadinessNote"], ["calcOperationalAssuranceOut", "calcOperationalAssuranceNote"]];
+  if (!progress.complete) {
+    progress.sections.forEach((x, i) => {
+      const [outId, noteId] = outputs[i] || [];
+      const out = outId && document.getElementById(outId);
+      const note = noteId && document.getElementById(noteId);
+      if (out) out.textContent = `${x.answered} of ${x.total} answered`;
+      if (note) note.textContent = x.answered === x.total ? "Section complete. The score appears when every section is complete." : `Answer the ${x.title.toLowerCase()} below. Choose N/A where it is offered and does not apply.`;
+    });
+  }
+  const exportBtn = document.getElementById("exportViabilityCalculator");
+  if (exportBtn) exportBtn.setAttribute("aria-disabled", String(!progress.complete));
+  const hint = document.getElementById("viabilityExportHint");
+  if (hint) hint.hidden = progress.complete;
+}
+function openViabilitySection(index) {
+  const x = viabilityCalcProgress().sections[index];
+  if (!x) return;
+  x.section.open = true;
+  const target = x.selects.find(select => select.value === "") || x.selects[0];
+  target?.scrollIntoView({ block: "center", behavior: "smooth" });
+  target?.focus({ preventScroll: true });
+}
+function renderViabilityPendingResult(progress) {
+  const pct = progress.total ? Math.round(progress.answered / progress.total * 100) : 0;
+  viabilityCalculatorResult.innerHTML = `
+    <div class="calc-summary-card calc-pending-card">
+      <span class="calc-summary-label">Calculated viability</span>
+      <h4 class="calc-summary-title">Not calculated yet</h4>
+      <p class="calc-pending-text">Answer every question to calculate the viability score. Choose N/A where it is offered and does not apply, or use <strong>Fill typical answers</strong> for a quick estimate.</p>
+      <div class="calc-progress" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.answered}"><div class="calc-progress-fill" style="width:${pct}%"></div></div>
+      <p class="calc-progress-count"><strong>${progress.answered} of ${progress.total}</strong> questions answered</p>
+      <ul class="calc-remaining">
+        ${progress.sections.map((x, i) => `<li><span>${escapeHtml(x.title)}</span>${x.answered === x.total
+          ? '<span class="calc-remaining-done">Complete</span>'
+          : `<button type="button" class="calc-remaining-go" data-viability-section="${i}">${x.total - x.answered} left &rsaquo;</button>`}</li>`).join("")}
+      </ul>
+    </div>`;
+}
+
 function renderViabilityCalculator() {
   if (!viabilityCalculatorForm || !viabilityCalculatorResult) return;
+  const progress = viabilityCalcProgress();
+  updateViabilityProgressUi(progress);
+  if (!progress.complete) {
+    currentCalculatorResult = null;
+    renderViabilityPendingResult(progress);
+    return;
+  }
   updateCalculatorOutputs();
   const result = buildCalculatorResult();
   currentCalculatorResult = result;
@@ -28965,6 +29058,12 @@ function populateCalculatorPatternOptions() {
   });
 }
 function exportViabilityCalculator(event) {
+  if (!viabilityCalcProgress().complete) {
+    // Explain instead of exporting an incomplete assessment: take the user to the next gap.
+    const first = viabilityCalcProgress().sections.findIndex(x => x.answered < x.total);
+    openViabilitySection(first);
+    return;
+  }
   if (!currentCalculatorResult) renderViabilityCalculator();
   const result = currentCalculatorResult;
   const columns = ["assessmentId", "platform", "dataSource", "owner", "decision", "baseScore", "securityValue", "securityValueAnswered", "securityValueRawScore", "securityValueBlockers", "technicalReadiness", "technicalReadinessAnswered", "technicalReadinessRawScore", "technicalReadinessBlockers", "operationalAssurance", "operationalAssuranceAnswered", "operationalAssuranceRawScore", "operationalAssuranceBlockers", "gateFailures", "gateFailureItems", "customRequired", "customType", "transportIngestionMethod", "transportIngestionComplexityBand", "transportIngestionComplexityRating", "transportIngestionComplexityReason", "dataFormattingParsingMethod", "dataFormattingParsingComplexityBand", "dataFormattingParsingComplexityRating", "dataFormattingParsingComplexityReason", "logVolumeEpsProfile", "logVolumeEpsComplexityBand", "logVolumeEpsComplexityRating", "logVolumeEpsComplexityReason", "analyticsUseCaseMappingProfile", "analyticsUseCaseMappingComplexityBand", "analyticsUseCaseMappingComplexityRating", "analyticsUseCaseMappingComplexityReason", "engineeringComplexityBand", "engineeringComplexityRating", "engineeringComplexityEquivalentRating", "engineeringIngestionArchitectureScore", "engineeringIngestionArchitectureBand", "engineeringIngestionArchitectureReason", "engineeringParsingNormalisationScore", "engineeringParsingNormalisationBand", "engineeringParsingNormalisationReason", "engineeringMaintenanceTechnicalDebtScore", "engineeringMaintenanceTechnicalDebtBand", "engineeringMaintenanceTechnicalDebtReason", "engineeringComplexityReason", "engagementComplexityScore", "engagementComplexityMaxScore", "engagementComplexityRawEvidenceScore", "engagementComplexityPenaltyScore", "engagementComplexityRating", "engagementComplexityRange", "engagementComplexityDescription", "engagementComplexityEquivalentRating", "engagementComplexityReason", "engagementComplexityDrivers", "combinedComplexityBand", "combinedComplexityRating", "combinedComplexityReason", "supportabilityRating", "documentationAvailability", "reverseEngineeringRequired", "schemaDiscovery", "sampleEvents", "volumeKnown", "difficulty", "difficultyBand", "difficultyReason", "difficultyDrivers", "complexity", "timeRating", "timeRatingBand", "timeRatingReason", "timeRatingDrivers", "effortRating", "duration", "recommendedPatternId", "nextAction"];
@@ -28978,7 +29077,7 @@ function exportViabilityCalculator(event) {
   link.remove();
   URL.revokeObjectURL(link.href);
   event.currentTarget.textContent = "Exported";
-  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export result CSV"; }, 1400);
+  setTimeout(() => { if (event.currentTarget) event.currentTarget.textContent = "Export this assessment (CSV)"; }, 1400);
 }
 
 let currentActivePageKey = "info";
@@ -48775,6 +48874,31 @@ document.getElementById("resetViabilityCalculator").addEventListener("click", ()
   renderViabilityCalculator();
 });
 document.getElementById("exportViabilityCalculator").addEventListener("click", exportViabilityCalculator);
+document.getElementById("fillTypicalViabilityAnswers")?.addEventListener("click", () => {
+  viabilityCalculatorForm.querySelectorAll("select.calc-question-select").forEach(select => {
+    if (select.value === "" && select.dataset.typical !== undefined) select.value = select.dataset.typical;
+  });
+  renderViabilityCalculator();
+});
+viabilityCalculatorResult.addEventListener("click", event => {
+  const go = event.target.closest("[data-viability-section]");
+  if (go) openViabilitySection(Number(go.dataset.viabilitySection));
+});
+// "Next" button at the end of each question section
+viabilityCalcSections().forEach((section, i, all) => {
+  const body = section.querySelector(":scope > fieldset.calc-section-body");
+  if (!body) return;
+  const next = all[i + 1];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "calc-next-section";
+  btn.textContent = next ? `Next: ${next.querySelector("summary span")?.textContent || "next section"} \u203a` : "Review result \u203a";
+  btn.addEventListener("click", () => {
+    if (next) { next.open = true; next.querySelector("summary")?.scrollIntoView({ block: "start", behavior: "smooth" }); next.querySelector("summary")?.focus({ preventScroll: true }); }
+    else { viabilityCalculatorResult.scrollIntoView({ block: "start", behavior: "smooth" }); (viabilityCalculatorResult.querySelector("button, h4") || viabilityCalculatorResult).focus?.({ preventScroll: true }); }
+  });
+  body.appendChild(btn);
+});
 viabilityCalculatorResult.addEventListener("click", event => {
   const patternButton = event.target.closest("[data-calculator-pattern]");
   if (patternButton) openLoggingPatternInTaxonomy(patternButton.dataset.calculatorPattern);
