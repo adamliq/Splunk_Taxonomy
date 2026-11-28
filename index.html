@@ -5346,6 +5346,51 @@ select.calc-unanswered { border-style: dashed !important; color: var(--muted); }
 .calc-remaining-done { color: #166534; font-weight: 800; font-size: 12.5px; }
 .calc-next-section { display: block; margin: 14px 0 0 auto; border-color: var(--primary); color: var(--primary); }
 
+/* Health checks: filter row fits, column picker, View SPL action, details side panel. */
+.health-toolbar { grid-template-columns: minmax(240px, 1.4fr) repeat(4, minmax(160px, 1fr)); }
+.health-toolbar > .button-group { grid-column: 1 / -1; align-items: center; }
+@media (max-width: 1250px) { .health-toolbar { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .health-toolbar { grid-template-columns: 1fr; } }
+.health-table.cols-trimmed { min-width: 0; width: 100%; }
+.health-table.cols-trimmed col { width: auto !important; }
+.health-table.cols-trimmed col:nth-child(1) { width: 150px !important; }
+.column-picker { position: relative; }
+.column-picker > summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #334155; font-weight: 700; font-size: 13px; cursor: pointer; }
+.column-picker > summary::-webkit-details-marker { display: none; }
+.column-picker > summary::after { content: "\25BE"; font-size: 11px; }
+.column-picker > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.column-picker-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 260px; max-height: 60vh; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: var(--shadow); display: grid; gap: 2px; }
+.column-picker-menu label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; font-size: 13px; color: #334155; cursor: pointer; }
+.column-picker-menu label:hover { background: var(--primary-light); }
+.column-picker-menu input { width: auto; }
+.column-picker-menu button { margin-top: 6px; padding: 7px 10px; font-size: 12.5px; }
+.row-view-spl { display: inline-block; margin: 4px 0 0 6px; padding: 1px 8px; border: 1px solid var(--primary); border-radius: 999px; background: #fff; color: var(--primary); font-size: 11px; font-weight: 700; }
+.row-view-spl:hover { background: var(--primary-light); }
+dialog.side-panel { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0; padding: 0; border: none; border-left: 1px solid var(--border); background: #fff; color: var(--text); box-shadow: -18px 0 40px rgba(15,23,42,.18); overflow: auto; }
+dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
+.side-panel-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--border); background: #fff; }
+.side-panel-head h3 { margin: 2px 0 6px; font-size: 19px; }
+.side-panel-code { font: 700 12px var(--mono); color: var(--primary); }
+.side-panel-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #475569; font-size: 13px; }
+.side-panel-close { flex-shrink: 0; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.side-panel-body { padding: 14px 20px 24px; }
+.side-panel-field { margin: 0 0 16px; }
+.side-panel-field h4 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #475569; }
+.side-panel-field p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #1e293b; }
+.side-panel-field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.side-panel-code-block { margin: 0 0 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.side-panel-copy { padding: 6px 10px; font-size: 12.5px; }
+.side-panel-empty { color: var(--muted) !important; font-style: italic; }
+.side-panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.side-panel-grid h4 { margin-bottom: 3px; }
+.side-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.side-panel-actions .row-copy-link { margin: 0; padding: 11px 13px; font-size: 13px; border-radius: 10px; }
+
+/* Table pages: the intro folds to three lines on every screen size, so the table starts higher. */
+.patterns-hero.hero-folded .hero-text { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.patterns-hero.hero-folded .hero-text-more { display: none; }
+.patterns-hero.hero-foldable .hero-more:not([hidden]) { display: inline-flex; align-items: center; min-height: 32px; margin-top: 6px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -18216,7 +18261,7 @@ E. Assumptions and unresolved inputs</pre>
     <div class="patterns-hero">
       <div>
         <div class="eyebrow">Data Collection &amp; Routing · TAX-03.02.01</div>
-        <h2>Logging Patterns Table</h2>
+        <h2>Logging Patterns</h2>
         <p>Compare all 39 governed logging patterns, including conditional port/firewall, authentication and source-platform prerequisites. Filter by destination or category, search across every field, export the visible records, or select a Pattern ID to open its full taxonomy detail. Ports shown are common defaults and must be validated against the approved local design.</p>
       </div>
       <div class="patterns-hero-actions">
@@ -18287,7 +18332,7 @@ E. Assumptions and unresolved inputs</pre>
     <div class="patterns-hero health-hero">
       <div>
         <div class="eyebrow">Data Engineering &amp; Parsing · TAX-04.10.01</div>
-        <h2>Health Checks Table</h2>
+        <h2>Health Checks</h2>
         <p>Review all 678 reusable health-check templates, spanning per-input pipeline checks (event-quality, multi-host, Ingest Processor, Splunk Stream, REST/script, Universal Forwarder, osquery, Sysmon, raw TCP, syslog-server file collection, Azure Function, AWS Lambda, Heavy Forwarder and more) plus Splunk platform checks: security/upgrade-readiness (TLS, certificates, app compatibility, Python runtime), and operational health for Search Head, Indexer/Indexer Cluster, Forwarder Platform, Deployment Server, License Master, Cluster Master and Monitoring Console. Search across every field, filter by input type, category, subcategory or priority, export the visible records, or select a Test ID to open its complete taxonomy detail. Where a check's purpose matches an existing pattern in the companion <a href="https://adamliq.github.io/Splunk-spl-library/" target="_blank" rel="noopener noreferrer">Splunk SPL Library</a>, the SPL Library column links straight to that reusable query. The Personal SPL Notes column additionally flags checks that match a browser-local custom entry (personal notes, not published on the public site) by name and original source query -- shown for reference only, since no public link exists for those.</p>
       </div>
     </div>
@@ -18307,8 +18352,12 @@ E. Assumptions and unresolved inputs</pre>
         <option value="">All priorities</option>
       </select>
       <div class="button-group">
-        <button id="resetHealthTable" type="button">Reset</button>
-        <button id="exportHealthTable" class="primary-button" type="button">Export visible CSV</button>
+        <button id="resetHealthTable" type="button">Clear filters</button>
+        <details class="column-picker" id="healthColumnPicker">
+          <summary>Columns <span id="healthColumnCount"></span></summary>
+          <div class="column-picker-menu" role="group" aria-label="Show columns"></div>
+        </details>
+        <button id="exportHealthTable" class="primary-button" type="button">Export filtered checks (CSV)</button>
       </div>
     </div>
 
@@ -18319,7 +18368,7 @@ E. Assumptions and unresolved inputs</pre>
       <span class="patterns-stat"><strong id="healthInputTypeCount">58</strong> input types</span>
       <span class="patterns-stat"><strong id="healthSplLinkedCount">0</strong> linked to SPL Library</span>
       <span class="patterns-stat"><strong id="healthPersonalNotesCount">0</strong> matched in personal SPL notes</span>
-      <span class="patterns-stat"><strong>17</strong> comparison columns</span>
+      <span class="patterns-stat">Select a Test ID to see its SPL query</span>
     </div>
 
     <p class="health-scroll-hint" aria-hidden="true">&#8596; Swipe sideways to see category, priority, pass criteria, SPL Library cross-reference and more</p>
@@ -18330,6 +18379,17 @@ E. Assumptions and unresolved inputs</pre>
         <tbody id="healthTableBody"></tbody>
       </table>
     </div>
+    <dialog id="healthCheckPanel" class="side-panel" aria-labelledby="healthPanelTitle">
+      <div class="side-panel-head">
+        <div>
+          <div class="side-panel-code" id="healthPanelCode"></div>
+          <h3 id="healthPanelTitle"></h3>
+          <div class="side-panel-meta" id="healthPanelMeta"></div>
+        </div>
+        <button type="button" class="side-panel-close" id="healthPanelClose" aria-label="Close details">&times;</button>
+      </div>
+      <div class="side-panel-body" id="healthPanelBody"></div>
+    </dialog>
   </section>
 
   <section id="portsMatrixPage" class="page-view patterns-page" aria-labelledby="showPortsMatrixPage" hidden>
@@ -42182,7 +42242,7 @@ function renderHealthCheckTable() {
     healthTableBody.innerHTML = visibleHealthCheckRows.map(row => {
       const cells = healthCheckTableColumns.map(column => {
         if (column === "Test ID") {
-          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Open ${escapeHtml(row[column])} in the taxonomy explorer">${escapeHtml(row[column])}</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
+          return `<td><button class="pattern-id-button" type="button" data-health-check-id="${escapeHtml(row[column])}" title="Show details and SPL for ${escapeHtml(row[column])}">${escapeHtml(row[column])}</button><button class="row-view-spl" type="button" data-health-panel="${escapeHtml(row[column])}" aria-label="View SPL for ${escapeHtml(row[column])}">View SPL</button><button class="row-copy-link" type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row[column])}" aria-label="Copy link to ${escapeHtml(row[column])}">Copy link</button></td>`;
         }
         if (column === "Priority") return `<td>${priorityBadge(row[column])}</td>`;
         if (column === "Automation") return `<td>${automationBadge(row[column])}</td>`;
@@ -49239,10 +49299,110 @@ document.getElementById("socMetricsPivotTable").addEventListener("click", event 
 });
 socMetricsPivotRowsSelect.addEventListener("change", renderSocMetricsPivot);
 socMetricsPivotColsSelect.addEventListener("change", renderSocMetricsPivot);
-healthTableBody.addEventListener("click", event => {
-  const button = event.target.closest("[data-health-check-id]");
-  if (button) openHealthCheckInTaxonomy(button.dataset.healthCheckId);
+// Health check details open in a side panel on this page (SPL first), so the table, its
+// filters and scroll position stay put. The taxonomy explorer is a link inside the panel.
+const healthPanel = document.getElementById("healthCheckPanel");
+let healthPanelReturnFocus = null;
+function healthPanelField(label, value, opts = {}) {
+  if (value === undefined || value === null || String(value).trim() === "") return "";
+  const body = opts.code
+    ? `<pre class="side-panel-code-block" tabindex="0">${escapeHtml(value)}</pre>`
+    : `<p>${escapeHtml(value)}</p>`;
+  return `<section class="side-panel-field"><h4>${escapeHtml(label)}</h4>${body}</section>`;
+}
+function openHealthCheckPanel(testId, trigger) {
+  const row = healthCheckTableData.find(r => r["Test ID"] === testId);
+  if (!row || !healthPanel) return;
+  healthPanelReturnFocus = trigger || document.activeElement;
+  document.getElementById("healthPanelCode").textContent = row["Test ID"];
+  document.getElementById("healthPanelTitle").textContent = row["Test Name"];
+  document.getElementById("healthPanelMeta").innerHTML = `${escapeHtml(row["Input Type"])} &middot; ${escapeHtml(row["Category"])} ${priorityBadge(row["Priority"])} ${automationBadge(row["Automation"])}`;
+  const spl = row["SPL Query / Definition"];
+  document.getElementById("healthPanelBody").innerHTML = `
+    <section class="side-panel-field">
+      <div class="side-panel-field-head"><h4>SPL query / definition</h4>${spl ? '<button type="button" class="side-panel-copy" data-copy-spl>Copy SPL</button>' : ""}</div>
+      ${spl ? `<pre class="side-panel-code-block" tabindex="0">${escapeHtml(spl)}</pre>` : '<p class="side-panel-empty">No SPL query recorded for this check yet.</p>'}
+      ${row["_splLibraryLink"] ? `<p><a href="${escapeHtml(row["_splLibraryLink"])}" target="_blank" rel="noopener noreferrer">Open &ldquo;${escapeHtml(row["SPL Library"])}&rdquo; in the Splunk SPL Library &#8599;</a></p>` : ""}
+    </section>
+    ${healthPanelField("Pass criteria", row["Pass Criteria"])}
+    ${healthPanelField("Description", row["Test Description"])}
+    <section class="side-panel-field side-panel-grid">
+      ${[["Failure action", row["Failure Action"]], ["Frequency", row["Frequency"]], ["Thresholds", row["Thresholds"]], ["Lookback window", row["Lookback Window"]], ["Owner", row["Owner"]], ["Subcategory", row["Subcategory"]]]
+        .filter(([, v]) => v && String(v).trim()).map(([k, v]) => `<div><h4>${escapeHtml(k)}</h4><p>${escapeHtml(v)}</p></div>`).join("")}
+    </section>
+    ${healthPanelField("Personal SPL notes", row["Personal SPL Notes"])}
+    <div class="side-panel-actions">
+      <button type="button" data-copy-hash="#health-checks?test=${encodeURIComponent(row["Test ID"])}" class="row-copy-link side-panel-link-btn">Copy link</button>
+      <button type="button" data-open-in-taxonomy="${escapeHtml(row["Test ID"])}">Open in taxonomy explorer &rsaquo;</button>
+    </div>`;
+  if (!healthPanel.open) healthPanel.showModal();
+  healthPanel.querySelector(".side-panel-copy, .side-panel-close")?.focus();
+}
+function closeHealthCheckPanel() {
+  if (healthPanel?.open) healthPanel.close();
+}
+healthPanel?.addEventListener("close", () => {
+  if (healthPanelReturnFocus && document.contains(healthPanelReturnFocus)) healthPanelReturnFocus.focus();
 });
+healthPanel?.addEventListener("click", event => {
+  if (event.target === healthPanel) { closeHealthCheckPanel(); return; } // backdrop
+  if (event.target.closest("#healthPanelClose")) { closeHealthCheckPanel(); return; }
+  const copy = event.target.closest("[data-copy-spl]");
+  if (copy) {
+    const text = healthPanel.querySelector(".side-panel-code-block")?.textContent || "";
+    const done = () => { copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy SPL"; }, 1400); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+    return;
+  }
+  const tax = event.target.closest("[data-open-in-taxonomy]");
+  if (tax) {
+    healthPanelReturnFocus = null;
+    closeHealthCheckPanel();
+    openHealthCheckInTaxonomy(tax.dataset.openInTaxonomy);
+  }
+});
+healthTableBody.addEventListener("click", event => {
+  const button = event.target.closest("[data-health-check-id], [data-health-panel]");
+  if (button) openHealthCheckPanel(button.dataset.healthCheckId || button.dataset.healthPanel, button);
+});
+
+// Column picker: the table opens on the columns needed to pick a check; the rest are one
+// click away. The choice is remembered per browser. Export always includes every column.
+const HEALTH_DEFAULT_COLUMNS = ["Test ID", "Input Type", "Test Name", "Priority", "Automation", "Pass Criteria"];
+(function initHealthColumnPicker() {
+  const picker = document.getElementById("healthColumnPicker");
+  const table = document.querySelector("#healthChecksPage .health-table");
+  if (!picker || !table) return;
+  let shown;
+  try { shown = JSON.parse(localStorage.getItem("latchHealthColumns") || "null"); } catch (e) { shown = null; }
+  if (!Array.isArray(shown) || !shown.length) shown = HEALTH_DEFAULT_COLUMNS.slice();
+  const style = document.createElement("style");
+  document.head.appendChild(style);
+  const menu = picker.querySelector(".column-picker-menu");
+  menu.innerHTML = healthCheckTableColumns.map((col, i) => `<label><input type="checkbox" value="${escapeHtml(col)}"${col === "Test ID" ? " disabled" : ""}> ${escapeHtml(col)}</label>`).join("")
+    + '<button type="button" class="column-picker-reset">Default columns</button><button type="button" class="column-picker-all">All columns</button>';
+  const apply = () => {
+    const hidden = healthCheckTableColumns.map((col, i) => shown.includes(col) || col === "Test ID" ? null : i + 1).filter(Boolean);
+    style.textContent = hidden.map(n => `#healthChecksPage .health-table col:nth-child(${n}), #healthChecksPage .health-table tr > :nth-child(${n})`).join(",\n") + (hidden.length ? "{ display: none; }" : "");
+    table.classList.toggle("cols-trimmed", hidden.length > 0);
+    menu.querySelectorAll("input").forEach(box => { box.checked = box.value === "Test ID" || shown.includes(box.value); });
+    document.getElementById("healthColumnCount").textContent = `(${healthCheckTableColumns.length - hidden.length} of ${healthCheckTableColumns.length})`;
+    try { localStorage.setItem("latchHealthColumns", JSON.stringify(shown)); } catch (e) { /* storage unavailable */ }
+  };
+  menu.addEventListener("change", event => {
+    const box = event.target.closest("input[type=checkbox]");
+    if (!box) return;
+    shown = box.checked ? [...new Set(shown.concat(box.value))] : shown.filter(c => c !== box.value);
+    apply();
+  });
+  menu.addEventListener("click", event => {
+    if (event.target.closest(".column-picker-reset")) { shown = HEALTH_DEFAULT_COLUMNS.slice(); apply(); }
+    if (event.target.closest(".column-picker-all")) { shown = healthCheckTableColumns.slice(); apply(); }
+  });
+  document.addEventListener("click", event => { if (picker.open && !picker.contains(event.target)) picker.open = false; });
+  picker.addEventListener("keydown", event => { if (event.key === "Escape" && picker.open) { picker.open = false; picker.querySelector("summary").focus(); } });
+  apply();
+})();
 splunkPortsTableSearch.addEventListener("input", renderSplunkPortsTable);
 splunkPortsProductFilter.addEventListener("change", renderSplunkPortsTable);
 splunkPortsTypeFilter.addEventListener("change", renderSplunkPortsTable);
