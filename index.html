@@ -55370,6 +55370,7 @@ function gsRunSearch(rawQuery) {
 
 function gsRenderResults(groups, query, isFuzzy) {
   gsActiveIndex = -1;
+  gsInput.removeAttribute("aria-activedescendant");
   gsFlatResults = [];
   if (!groups.length) {
     const hasQuery = query && query.length >= 2;
@@ -55385,9 +55386,9 @@ function gsRenderResults(groups, query, isFuzzy) {
     group.rows.forEach(row => {
       gsFlatResults.push(row);
       if (row.isShowMore) {
-        html += `<button type="button" class="gs-result gs-show-more" data-idx="${flatIdx}" role="option" aria-selected="false">${escapeHtml(row.title)}</button>`;
+        html += `<button type="button" class="gs-result gs-show-more" id="gsOption${flatIdx}" tabindex="-1" data-idx="${flatIdx}" role="option" aria-selected="false">${escapeHtml(row.title)}</button>`;
       } else {
-        html += `<button type="button" class="gs-result" data-idx="${flatIdx}" role="option" aria-selected="false">
+        html += `<button type="button" class="gs-result" id="gsOption${flatIdx}" tabindex="-1" data-idx="${flatIdx}" role="option" aria-selected="false">
           <div class="gs-result-title">${isFuzzy ? escapeHtml(row.title) : gsHighlight(row.title, query)}</div>
           ${row.subtitle ? `<div class="gs-result-subtitle">${escapeHtml(row.subtitle)}</div>` : ""}
           ${row.snippet ? `<div class="gs-result-snippet">${escapeHtml(row.snippet)}</div>` : ""}
@@ -55410,7 +55411,11 @@ function gsActivateResult(idx) {
   row.go();
   if (!row.keepOpen) {
     gsCloseResults();
-    gsInput.blur();
+    // Continue from the destination page rather than dropping focus on <body>.
+    if (document.activeElement === gsInput || document.activeElement === document.body) {
+      gsInput.blur();
+      focusActivePageHeading();
+    }
   }
 }
 
@@ -55420,6 +55425,7 @@ function gsCloseResults() {
   gsFlatResults = [];
   gsActiveIndex = -1;
   gsInput.setAttribute("aria-expanded", "false");
+  gsInput.removeAttribute("aria-activedescendant");
 }
 
 function gsUpdateActiveClass() {
@@ -55429,7 +55435,12 @@ function gsUpdateActiveClass() {
     btn.setAttribute("aria-selected", String(active));
   });
   const activeBtn = gsResultsEl.querySelector(".gs-result.active");
-  if (activeBtn) activeBtn.scrollIntoView({ block: "nearest" });
+  if (activeBtn) {
+    activeBtn.scrollIntoView({ block: "nearest" });
+    gsInput.setAttribute("aria-activedescendant", activeBtn.id);
+  } else {
+    gsInput.removeAttribute("aria-activedescendant");
+  }
 }
 
 let gsDebounceTimer = null;
@@ -55443,8 +55454,9 @@ gsInput.addEventListener("focus", () => {
 });
 gsInput.addEventListener("keydown", event => {
   if (event.key === "Escape") {
-    gsCloseResults();
-    gsInput.blur();
+    // First Esc closes the results but keeps the query, so it can be refined.
+    event.preventDefault();
+    if (!gsResultsEl.hidden) gsCloseResults(); else gsInput.blur();
     return;
   }
   if (!gsFlatResults.length) return;
