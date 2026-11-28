@@ -32522,6 +32522,7 @@ function pageNameFromHash() {
   if (/^#taxonomy-sunburst(\?|$)/.test(location.hash)) return "taxSunburst";
   if (location.hash === "#assessments") return "assessments";
   if (location.hash === "#s3-calculator") return "s3calc";
+  if (location.hash === "#sizing-calculator") return "sizing";
   if (location.hash === "#reference") return "reference";
   if (/^#eccs-/.test(location.hash)) return "reference";
   if (/^#novelty-/.test(location.hash)) return "reference";
