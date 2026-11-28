@@ -2,14 +2,15 @@
 //
 // Run from the repository root:   node --test tests/ui-controls.test.js
 // Needs Node 18+ and the `playwright` package with Chromium (npm i -D playwright && npx playwright install chromium).
-// The app is the standalone index.html, loaded straight from disk.
+// The app is the standalone index.html, loaded straight from disk. To test a deployed copy instead:
+//   LATCH_URL=https://adamliq.github.io/Splunk_Taxonomy/index.html node --test tests/ui-controls.test.js
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
 
-const APP = pathToFileURL(path.resolve(__dirname, "..", "index.html")).href;
+const APP = process.env.LATCH_URL || pathToFileURL(path.resolve(__dirname, "..", "index.html")).href;
 let browser;
 
 before(async () => { browser = await chromium.launch(); });
@@ -147,4 +148,76 @@ test("every page opens without script errors", async () => {
   }
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+// A modal is open when its element is displayed and has size.
+const modalShown = (page, id) => page.evaluate(id => {
+  const el = document.getElementById(id);
+  if (!el || el.hidden) return false;
+  const style = getComputedStyle(el), box = el.getBoundingClientRect();
+  return style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
+}, id);
+
+test("modals stay open when their trigger is double-clicked", async () => {
+  const cases = [
+    { hash: "#metrics", trigger: "#metricsPage tr.metric-row", modal: "metricDetailModal" },
+    { hash: "#splunk-api", trigger: "[data-endpoint]", modal: "apiRequestModal" },
+    { hash: "#input-coverage", tabs: ["Amazon AWS based inputs", "Permissions"], trigger: "#awsPermissionsTableBody .perm-mark", modal: "awsPermissionDetailModal" },
+    { hash: "#input-coverage", tabs: ["Microsoft cloud based inputs", "Schema"], trigger: "tr[data-name]", modal: "schemaFieldModal" }
+  ];
+  for (const c of cases) {
+    const { context, page } = await openApp(c.hash);
+    for (const tab of c.tabs || []) await page.locator(".page-view:not([hidden]) .page-subtab:visible", { hasText: tab }).first().click();
+    const trigger = page.locator(c.trigger).locator("visible=true").first();
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.dblclick();
+    await page.waitForTimeout(400);
+    assert.equal(await modalShown(page, c.modal), true, `${c.modal} should stay open after a double-click`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    assert.equal(await modalShown(page, c.modal), false, `${c.modal} closes with Escape`);
+    await context.close();
+  }
+});
+
+test("Copy recommendation confirms the copy and reports a failure", async () => {
+  const { context, page, errors } = await openApp("#logging-pattern-advisor");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.click("#advisorForm button[type=submit]");
+  const button = page.locator("#copyAdvisorSummary");
+  await button.click();
+  await page.waitForTimeout(200);
+  assert.equal(await button.textContent(), "Copied");
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^LP-/);
+  await page.waitForTimeout(1600);
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error("denied")), 30));
+    document.execCommand = () => false;
+  });
+  await button.click();
+  await page.waitForTimeout(200);
+  assert.equal(await button.textContent(), "Copy failed");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("REST API request Copy selects the request when copying fails", async () => {
+  const { context, page } = await openApp("#splunk-api");
+  await page.locator("[data-endpoint]").locator("visible=true").first().click();
+  await page.evaluate(() => { navigator.clipboard.writeText = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error("denied")), 30)); });
+  await page.click("#apiReqCopy");
+  await page.waitForTimeout(200);
+  assert.match(await page.textContent("#apiReqCopy"), /Copy failed/);
+  assert.equal(await page.evaluate(() => getSelection().toString()), await page.textContent("#apiReqCode"));
+  await context.close();
+});
+
+test("input coverage names are not cut off", async () => {
+  for (const width of [1440, 390]) {
+    const { context, page } = await openApp("#input-coverage", { width, height: 900 });
+    const clipped = await page.evaluate(() => [...document.querySelectorAll(".input-detail-trigger")]
+      .filter(el => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim()));
+    assert.deepEqual(clipped, [], `at ${width}px`);
+    await context.close();
+  }
 });
