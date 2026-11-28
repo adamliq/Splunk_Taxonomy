@@ -5455,6 +5455,9 @@ a.info-card:hover, a.info-card:focus-visible { border-color: rgba(112, 48, 160, 
 
 @media (max-height: 500px) { header.app-header { position: static; } }
 
+/* Input coverage: long input names wrap (they were cut off mid-word by the global nowrap). */
+.input-detail-trigger { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -22506,12 +22509,10 @@ async function copyAdvisorSummary(event) {
   const technicalItems = implementationItems(currentAdvisorPattern);
   const technicalText = technicalItems.length ? `\nImplementation requirements:\n${technicalItems.map(item => `- ${item.label}: ${item.value}`).join("\\n")}` : "";
   const summary = `${currentAdvisorPattern.id} — ${currentAdvisorPattern.name}\nCategory: ${currentAdvisorPattern.category}\nSource mechanism: ${currentAdvisorPattern.mechanism}\nCollection / execution tier: ${currentAdvisorPattern.tier}\nTransport: ${currentAdvisorPattern.transport}\nDestination: ${currentAdvisorPattern.destination}\nRequired app / TA: ${currentAdvisorPattern.app}\nHealth profile: ${currentAdvisorPattern.health}${runtimeText}${companionText}${overlayText}${networkText}${technicalText}`;
-  try {
-    await navigator.clipboard.writeText(summary);
-    flashButton(event.currentTarget, "Copied", 1400);
-  } catch {
-    event.currentTarget.textContent = "Copy unavailable";
-  }
+  // Captured before the await: event.currentTarget is null once the handler has returned.
+  const button = event.currentTarget;
+  const copied = await copyTextWithFallback(summary);
+  flashButton(button, copied ? "Copied" : "Copy failed", copied ? 1400 : 2800);
 }
 
 
@@ -30125,13 +30126,14 @@ function initConfMerge() {
   result.addEventListener("click", async event => {
     const button = event.target.closest("#confMergeCopy");
     if (!button) return;
+    const textEl = document.getElementById("confMergeBtoolText");
     try {
-      await navigator.clipboard.writeText(document.getElementById("confMergeBtoolText").textContent);
-      button.textContent = "Copied";
+      await navigator.clipboard.writeText(textEl.textContent);
+      flashButton(button, "Copied");
     } catch (err) {
-      button.textContent = "Copy failed -- select the text";
+      selectElementText(textEl);
+      flashButton(button, "Copy failed \u2013 text selected", 2800);
     }
-    setTimeout(() => { button.textContent = "Copy"; }, 1400);
   });
   // The Directory tree's Precedence section links here for the file it shows.
   document.addEventListener("click", event => {
@@ -31186,11 +31188,11 @@ function initConfFileTree(){
     }
   }
 
-  function copyToClipboard(text, btn, doneLabel, idleLabel){
-    const write = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject();
-    write.then(() => {
-      if (btn) { btn.textContent = doneLabel; setTimeout(() => { btn.textContent = idleLabel; }, 1200); }
-    }).catch(() => {});
+  // Reports a failed copy (it used to fail silently) and selects the command for a manual copy.
+  async function copyToClipboard(text, btn, doneLabel, selectEl){
+    const copied = await copyTextWithFallback(text);
+    if (!copied) selectElementText(selectEl);
+    flashButton(btn, copied ? doneLabel : "Copy failed \u2013 text selected", copied ? 1200 : 2800);
   }
 
   function renderDetailPanel(){
@@ -31255,7 +31257,7 @@ function initConfFileTree(){
 
     const copyBtn = document.getElementById("confTreeCopyBtool");
     const cmdEl = document.getElementById("confTreeBtoolCmd");
-    if (copyBtn && cmdEl) copyBtn.addEventListener("click", () => copyToClipboard(cmdEl.textContent, copyBtn, "Copied", "Copy"));
+    if (copyBtn && cmdEl) copyBtn.addEventListener("click", () => copyToClipboard(cmdEl.textContent, copyBtn, "Copied", cmdEl));
     const openBtn = document.getElementById("confTreeOpenDetail");
     if (openBtn) openBtn.addEventListener("click", () => showReferenceDetail(confTreeActiveId));
     detailBodyEl.querySelectorAll("[data-conf-jump]").forEach(btn => {
@@ -42368,6 +42370,50 @@ document.addEventListener("click", event => {
   if (busy) { event.preventDefault(); event.stopPropagation(); }
 }, true);
 
+// Modal backdrops: close on a deliberate single click that starts and ends on the backdrop.
+// The second click of the double-click (or double-tap) that opened a modal lands on its
+// backdrop, and a text selection dragged out of the dialog ends there too; neither closes it.
+let lastClickAt = 0, previousClickAt = 0;
+document.addEventListener("click", () => { previousClickAt = lastClickAt; lastClickAt = performance.now(); }, true);
+function closeOnBackdropClick(backdrop, close) {
+  if (!backdrop) return;
+  let pressedOnBackdrop = false;
+  backdrop.addEventListener("pointerdown", event => { pressedOnBackdrop = event.target === backdrop; });
+  backdrop.addEventListener("click", event => {
+    if (event.target !== backdrop) return;
+    const rapidRepeat = event.detail > 1 || performance.now() - previousClickAt < 400;
+    if (pressedOnBackdrop && !rapidRepeat) close();
+  });
+}
+
+// Copies text; falls back to the legacy copy command where the Clipboard API is missing or
+// refused. Resolves true only when the text was actually copied.
+async function copyTextWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    const area = Object.assign(document.createElement("textarea"), { value: text });
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+    area.remove();
+    return copied;
+  }
+}
+// After a failed copy, select the text on screen so Ctrl/Cmd+C works.
+function selectElementText(element) {
+  if (!element) return;
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 function exportVisibleHealthChecks(event) {
   const lines = [
     healthCheckTableColumns.map(csvValue).join(","),
@@ -42914,7 +42960,7 @@ function initPortsMatrixCellModal() {
   });
 
   closeBtn.addEventListener("click", closeModal);
-  backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeModal(); });
+  closeOnBackdropClick(backdrop, closeModal);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !backdrop.hidden) closeModal(); });
 
   if (netRefBtn) {
@@ -43406,16 +43452,17 @@ function initApiRequestBuilder() {
   modal.querySelectorAll(".api-req-format").forEach(button => button.addEventListener("click", () => { apiRequestFormat = button.dataset.format; renderApiRequest(); }));
   document.getElementById("apiReqCopy").addEventListener("click", async event => {
     const button = event.currentTarget;
+    const codeEl = document.getElementById("apiReqCode");
     try {
-      await navigator.clipboard.writeText(document.getElementById("apiReqCode").textContent);
-      button.textContent = "Copied";
+      await navigator.clipboard.writeText(codeEl.textContent);
+      flashButton(button, "Copied");
     } catch (err) {
-      button.textContent = "Copy failed -- select the text";
+      selectElementText(codeEl);
+      flashButton(button, "Copy failed \u2013 text selected", 2800);
     }
-    setTimeout(() => { button.textContent = "Copy"; }, 1400);
   });
   document.getElementById("closeApiRequest").addEventListener("click", closeApiRequest);
-  modal.addEventListener("click", event => { if (event.target === modal) closeApiRequest(); });
+  closeOnBackdropClick(modal, closeApiRequest);
   document.addEventListener("keydown", event => { if (event.key === "Escape") closeApiRequest(); });
 }
 function exportSplunkApi(event) {
@@ -44495,7 +44542,7 @@ document.getElementById("msInputsListGroups").addEventListener("click", event =>
   openInputDetail(trigger.dataset.inputKey, trigger);
 });
 document.getElementById("closeInputDetail").addEventListener("click", closeInputDetail);
-inputDetailModal.addEventListener("click", event => { if (event.target === inputDetailModal) closeInputDetail(); });
+closeOnBackdropClick(inputDetailModal, closeInputDetail);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && inputDetailModal.classList.contains("open")) closeInputDetail(); });
 
 /* ---------- Input Coverage: Amazon AWS based inputs -----------------------------------------------------
@@ -45988,7 +46035,7 @@ function closeSchemaFieldDrawer() {
   if (lastSchemaFieldTrigger && typeof lastSchemaFieldTrigger.focus === "function") lastSchemaFieldTrigger.focus();
 }
 document.getElementById("closeSchemaField").addEventListener("click", closeSchemaFieldDrawer);
-schemaFieldModal.addEventListener("click", event => { if (event.target === schemaFieldModal) closeSchemaFieldDrawer(); });
+closeOnBackdropClick(schemaFieldModal, closeSchemaFieldDrawer);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && schemaFieldModal.classList.contains("open")) closeSchemaFieldDrawer(); });
 
 renderSeStats();
@@ -47175,7 +47222,7 @@ document.getElementById("awsPermissionsTableBody").addEventListener("click", eve
   if (entry) openAwsPermissionDetail(entry, trigger);
 });
 document.getElementById("closeAwsPermissionDetail").addEventListener("click", closeAwsPermissionDetail);
-awsPermissionDetailModal.addEventListener("click", event => { if (event.target === awsPermissionDetailModal) closeAwsPermissionDetail(); });
+closeOnBackdropClick(awsPermissionDetailModal, closeAwsPermissionDetail);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && awsPermissionDetailModal.classList.contains("open")) closeAwsPermissionDetail(); });
 
 /* ---------- Input Coverage: Zscaler Permissions matrix ---------------------------------------------------
@@ -47341,7 +47388,7 @@ document.getElementById("zscalerPermissionsTableBody").addEventListener("click",
   if (entry) openZscalerPermissionDetail(entry, trigger);
 });
 document.getElementById("closeZscalerPermissionDetail").addEventListener("click", closeZscalerPermissionDetail);
-zscalerPermissionDetailModal.addEventListener("click", event => { if (event.target === zscalerPermissionDetailModal) closeZscalerPermissionDetail(); });
+closeOnBackdropClick(zscalerPermissionDetailModal, closeZscalerPermissionDetail);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && zscalerPermissionDetailModal.classList.contains("open")) closeZscalerPermissionDetail(); });
 
 /* ---------- Input Coverage: Zscaler CIM Coverage tab ---------------------------------------------------------
@@ -48956,7 +49003,7 @@ document.getElementById("msPermissionsTableBody").addEventListener("click", even
   if (entry) openMsPermissionDetail(entry, trigger);
 });
 document.getElementById("closeMsPermissionDetail").addEventListener("click", closeMsPermissionDetail);
-msPermissionDetailModal.addEventListener("click", event => { if (event.target === msPermissionDetailModal) closeMsPermissionDetail(); });
+closeOnBackdropClick(msPermissionDetailModal, closeMsPermissionDetail);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && msPermissionDetailModal.classList.contains("open")) closeMsPermissionDetail(); });
 
 document.querySelectorAll("[data-info-page]").forEach(button => {
@@ -49241,7 +49288,7 @@ function closeMetricDetail() {
 const metricDetailModal = document.getElementById("metricDetailModal");
 let lastMetricDetailTrigger = null;
 document.getElementById("closeMetricDetail").addEventListener("click", closeMetricDetail);
-metricDetailModal.addEventListener("click", event => { if (event.target === metricDetailModal) closeMetricDetail(); });
+closeOnBackdropClick(metricDetailModal, closeMetricDetail);
 document.addEventListener("keydown", event => { if (event.key === "Escape" && metricDetailModal.classList.contains("open")) closeMetricDetail(); });
 socMetricsTableBody.addEventListener("click", event => {
   if (event.target.closest(".flow-card-more")) return;
@@ -49681,7 +49728,7 @@ document.querySelectorAll("[data-taxonomy-target]").forEach(button => button.add
 }));
 document.querySelectorAll("[data-quality-assessment]").forEach(button => button.addEventListener("click", () => openQualityAssessment(button.dataset.qualityAssessment)));
 document.getElementById("closeQualityAssessment").addEventListener("click", closeQualityAssessment);
-qualityModal.addEventListener("click", event => { if (event.target === qualityModal) closeQualityAssessment(); });
+closeOnBackdropClick(qualityModal, closeQualityAssessment);
 document.getElementById("resetQualityAssessment").addEventListener("click", () => { qualityForm.reset(); renderQualityAssessment(); });
 document.getElementById("exportQualityAssessment").addEventListener("click", event => {
   const def = qualityAssessmentDefinitions[activeQualityAssessment];
@@ -49902,7 +49949,7 @@ function closeIcdAssessment() {
 }
 document.querySelectorAll("[data-icd-assessment]").forEach(button => button.addEventListener("click", openIcdAssessment));
 document.getElementById("closeIcdAssessment").addEventListener("click", closeIcdAssessment);
-icdModal.addEventListener("click", event => { if (event.target === icdModal) closeIcdAssessment(); });
+closeOnBackdropClick(icdModal, closeIcdAssessment);
 [icdLines,icdCatalogue,icdMinimum].forEach(control => control.addEventListener("input", renderIcdAssessment));
 document.getElementById("resetIcdAssessment").addEventListener("click", () => {
   document.getElementById("icdAssessmentForm").reset();
