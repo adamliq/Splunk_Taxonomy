@@ -5322,10 +5322,11 @@ a:not([class]):hover { color: #1e3a8a; }
 /* Mobile menu: a visible close button inside the drawer; 44px touch targets. */
 .app-nav-close { display: none; }
 .app-sidebar.mobile-open .app-nav-close {
-  display: block; align-self: flex-end; margin: 0 0 6px; padding: 10px 14px; min-height: 44px;
+  display: block; position: absolute; top: 6px; right: 10px; margin: 0; padding: 0 14px; min-height: 44px;
   border: 1px solid rgba(255,255,255,.34); border-radius: 10px; background: rgba(255,255,255,.08); color: #fff; font-weight: 800;
 }
 .app-sidebar.mobile-open .app-nav-close:hover { background: rgba(255,255,255,.16); }
+.app-sidebar.mobile-open { padding-top: 58px; }
 .app-nav-toggle { width: 44px; height: 44px; }
 .app-nav-toggle-bars { top: 21px; left: 12px; right: 12px; }
 .back-to-top-btn { min-width: 44px; min-height: 44px; }
@@ -5405,6 +5406,41 @@ dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
 /* Version: shown on Home and in the header on wider screens; on phones it wrapped onto two lines. */
 @media (max-width: 480px) { .app-header-version { display: none; } }
 
+/* ---- Sticky top bar: brand and search in one row; on phones, menu + brand + search button. */
+:root { --app-header-h: 64px; }
+html { scroll-padding-top: calc(var(--app-header-h) + 12px); }
+header.app-header { position: sticky; top: 0; z-index: 44; box-shadow: 0 1px 0 rgba(255,255,255,.08), 0 6px 16px rgba(15,23,42,.18); }
+.app-header-row { padding: 10px 0; }
+header .global-search-wrap { position: relative; flex: 1 1 auto; min-width: 240px; max-width: 560px; margin: 0 auto; }
+header .global-search-field { max-width: none; margin: 0; }
+header .global-search-results { left: 0; right: 0; transform: none; width: auto; min-width: min(560px, calc(100vw - 24px)); }
+.app-search-toggle { display: none; }
+@media (max-width: 1200px) and (min-width: 901px) { .app-header-tagline { display: none; } }
+@media (max-width: 900px) {
+  .app-header-corner-icon { display: none; }
+  .app-header-row { flex-wrap: wrap; row-gap: 8px; }
+  .app-header-brand { flex: 1 1 auto; }
+  .app-search-toggle {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-left: auto;
+    width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255,255,255,.28); border-radius: 8px;
+    background: rgba(255,255,255,.06); color: #fff;
+  }
+  .app-search-toggle:hover, .app-search-toggle[aria-expanded="true"] { background: rgba(255,255,255,.16); }
+  header .global-search-wrap { display: none; order: 10; flex: 1 1 100%; max-width: none; min-width: 0; }
+  header.search-open .global-search-wrap { display: block; }
+  header .global-search-results { min-width: 0; max-height: calc(100vh - var(--app-header-h) - 16px); }
+}
+/* Everything that sticks to the page sits below the header. */
+.app-sidebar { top: calc(var(--app-header-h) + 16px); max-height: calc(100vh - var(--app-header-h) - 32px); overflow-y: auto; }
+.assurance-detail, .catalogue-detail, .prompt-submenu { top: calc(var(--app-header-h) + 18px); }
+.detail-panel { top: calc(var(--app-header-h) + 20px); }
+@media (min-width: 901px) { .sot-detail-panel { top: calc(var(--app-header-h) + 20px); } }
+.obj-inspector, .sb-panel, .lal-aside, .role-builder-output, .value-result, .obj-inspector-inner { top: calc(var(--app-header-h) + 12px); }
+.obj-inspector, .sb-panel { max-height: calc(100vh - var(--app-header-h) - 24px); }
+.se-rail { top: calc(var(--app-header-h) + 16px); }
+.s3c-bar { top: var(--app-header-h); }
+.bin-table-wrap .eccs-matrix th { top: var(--app-header-h); }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -5432,10 +5468,7 @@ dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
         <span class="app-header-tagline">SIEM Onboarding &amp; Assurance</span>
       </span>
     </a>
-  </div>
-</header>
-<div class="global-search-bar">
-  <div class="wrap global-search-wrap">
+    <div class="global-search-wrap" id="globalSearchWrap" role="search">
     <div class="global-search-field">
       <svg class="global-search-icon" aria-hidden="true" viewBox="0 0 20 20" width="16" height="16"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="globalSearchInput" type="search" placeholder="Search taxonomy, schema fields, metrics, roles, questions&hellip;" aria-label="Search across the app" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="globalSearchResults" aria-autocomplete="list" />
@@ -5443,8 +5476,10 @@ dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
       <kbd class="global-search-hint" id="globalSearchHint" aria-hidden="true">Ctrl K</kbd>
     </div>
     <div id="globalSearchResults" class="global-search-results" role="listbox" aria-label="Search results" tabindex="-1" hidden></div>
+    </div>
+    <button type="button" class="app-search-toggle" id="appSearchToggle" aria-label="Search" aria-expanded="false" aria-controls="globalSearchWrap"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
-</div>
+</header>
 <div class="app-nav-backdrop" id="appNavBackdrop" hidden></div>
 <main class="app-shell">
   <nav class="app-sidebar" id="appSidebarNav" aria-label="Main menu">
@@ -31973,7 +32008,8 @@ function journeyReveal(node, inspector) {
   const sheetOpen = onboardingJourney.sheet && onboardingJourney.open;
   const bottom = sheetOpen ? innerHeight * 0.42 : innerHeight;
   let y = scrollY;
-  if (r.top < margin) y += r.top - margin;
+  const topEdge = margin + appHeaderHeight();
+  if (r.top < topEdge) y += r.top - topEdge;
   else if (r.bottom > bottom - margin) y += r.bottom - bottom + margin;
   if (getComputedStyle(inspector).position === "sticky") {
     const limit = inspector.parentElement.getBoundingClientRect().bottom + scrollY - inspector.offsetHeight - margin;
@@ -43783,7 +43819,7 @@ const appNavToggle = document.getElementById("appNavToggle");
 const appSidebarNav = document.getElementById("appSidebarNav");
 const appNavBackdrop = document.getElementById("appNavBackdrop");
 // While the drawer is open everything behind it is inert, so Tab stays inside the menu.
-const APP_NAV_INERT = ["#skipToContent", ".app-header", ".global-search-bar", ".app-content", "#backToTopBtn"];
+const APP_NAV_INERT = ["#skipToContent", ".app-header", ".app-content", "#backToTopBtn"];
 function setMobileNavOpen(open, returnFocus = false) {
   if (!appSidebarNav) return;
   const wasOpen = appSidebarNav.classList.contains("mobile-open");
@@ -55723,6 +55759,7 @@ function gsActivateResult(idx) {
   row.go();
   if (!row.keepOpen) {
     gsCloseResults();
+    if (appSearchCompact.matches) setHeaderSearchOpen(false);
     // Continue from the destination page rather than dropping focus on <body>.
     if (document.activeElement === gsInput || document.activeElement === document.body) {
       gsInput.blur();
@@ -55755,6 +55792,28 @@ function gsUpdateActiveClass() {
   }
 }
 
+// Sticky header: its live height feeds --app-header-h, which every element that sticks to the
+// page (sidebar, detail panels, table headers) and in-page scrolling offsets by.
+const appHeaderEl = document.querySelector("header.app-header");
+function appHeaderHeight() { return appHeaderEl ? appHeaderEl.getBoundingClientRect().height : 0; }
+if (appHeaderEl) {
+  const syncHeaderHeight = () => document.documentElement.style.setProperty("--app-header-h", `${Math.round(appHeaderHeight())}px`);
+  syncHeaderHeight();
+  new ResizeObserver(syncHeaderHeight).observe(appHeaderEl);
+}
+// Phones and tablets: the search field opens from a button in the header row.
+const appSearchToggle = document.getElementById("appSearchToggle");
+const appSearchCompact = window.matchMedia("(max-width: 900px)");
+function setHeaderSearchOpen(open, returnFocus = false) {
+  if (!appHeaderEl) return;
+  appHeaderEl.classList.toggle("search-open", open);
+  appSearchToggle?.setAttribute("aria-expanded", String(open));
+  appSearchToggle?.setAttribute("aria-label", open ? "Close search" : "Search");
+  if (open) gsInput.focus();
+  else if (returnFocus && appSearchCompact.matches) appSearchToggle?.focus();
+}
+appSearchToggle?.addEventListener("click", () => setHeaderSearchOpen(!appHeaderEl.classList.contains("search-open"), true));
+appSearchCompact.addEventListener?.("change", () => setHeaderSearchOpen(false));
 const gsClearBtn = document.getElementById("globalSearchClear");
 const gsSyncClear = () => { if (gsClearBtn) gsClearBtn.hidden = gsInput.value === ""; };
 gsInput.addEventListener("input", gsSyncClear);
@@ -55799,7 +55858,9 @@ gsInput.addEventListener("keydown", event => {
   if (event.key === "Escape") {
     // First Esc closes the results but keeps the query, so it can be refined.
     event.preventDefault();
-    if (!gsResultsEl.hidden) gsCloseResults(); else gsInput.blur();
+    if (!gsResultsEl.hidden) gsCloseResults();
+    else if (appSearchCompact.matches) setHeaderSearchOpen(false, true);
+    else gsInput.blur();
     return;
   }
   if (!gsFlatResults.length) return;
@@ -55829,6 +55890,7 @@ document.addEventListener("click", event => {
 document.addEventListener("keydown", event => {
   if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
+    if (appSearchCompact.matches) setHeaderSearchOpen(true);
     gsInput.focus();
     gsInput.select();
   }
@@ -55923,7 +55985,7 @@ function flowHeaders() {
   flowTables.forEach(ft => {
     if (!ft.wrap.offsetParent) return;
     const box = ft.wrap.getBoundingClientRect(), head = ft.table.tHead.offsetHeight;
-    const shift = Math.max(0, Math.min(-box.top, box.height - head - 48));
+    const shift = Math.max(0, Math.min(appHeaderHeight() - box.top, box.height - head - 48));
     ft.table.tHead.style.setProperty("--flow-shift", `${Math.round(shift)}px`);
   });
 }
