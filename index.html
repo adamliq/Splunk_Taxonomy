@@ -17316,6 +17316,7 @@ E. Assumptions and unresolved inputs</pre>
     <button type="button" id="taxShowTreeView" class="active" role="tab" aria-selected="true" aria-controls="taxTreeViewPanel">Tree Explorer</button>
     <button type="button" id="taxShowTableView" role="tab" aria-selected="false" aria-controls="taxTableViewPanel">Table View</button>
     <button type="button" id="taxShowRelView" role="tab" aria-selected="false" aria-controls="taxRelViewPanel">Relationships</button>
+    <button type="button" role="tab" aria-selected="false" data-go-page="taxSunburst">Sunburst</button>
   </div>
   <div class="layout">
     <div>
@@ -17383,6 +17384,12 @@ E. Assumptions and unresolved inputs</pre>
         <p>The onboard taxonomy as rings: its seven domains at the centre, then each level of terms outwards, from platform and ownership through collection, parsing, detection and lifecycle. Size the arcs by the terms at the ends of their branches, or by the current records classified beneath them. Click an arc to zoom in to it, and click the arc in the centre to zoom back out; the panel beside the chart lists the same rings, so you can also move through it from the keyboard. For a term's full record, open it in the <a href="#taxonomy">Onboard taxonomy</a>.</p>
       </div>
     </div>
+    <div class="view-tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowTreeView">Tree Explorer</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowTableView">Table View</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="taxonomy" data-go-click="taxShowRelView">Relationships</button>
+      <button type="button" class="active" role="tab" aria-selected="true" aria-current="page">Sunburst</button>
+    </div>
 
     <div class="sb-controls">
       <label>Size by
@@ -17434,6 +17441,7 @@ E. Assumptions and unresolved inputs</pre>
       <button type="button" id="sotShowTreeView" class="active" role="tab" aria-selected="true" aria-controls="sotTreeViewPanel">Tree Explorer</button>
       <button type="button" id="sotShowTableView" role="tab" aria-selected="false" aria-controls="sotTableViewPanel">Table View</button>
       <button type="button" id="sotShowRelView" role="tab" aria-selected="false" aria-controls="sotRelViewPanel">Relationships</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="sotSunburst">Sunburst</button>
     </div>
 
     <div class="sot-stats-bar" id="sotStatsBar" aria-live="polite"></div>
@@ -17531,6 +17539,12 @@ E. Assumptions and unresolved inputs</pre>
         <h2>Splunk object taxonomy sunburst</h2>
         <p>The whole Splunk object taxonomy as rings: the 14 domains at the centre, then their classes, subclasses and objects, with an object's components (such as a Response Plan's phases and tasks) on the outside. Each arc's size is the number of objects beneath it. Click an arc to zoom in to it, and click the arc in the centre to zoom back out; the panel beside the chart lists the same rings, so you can also move through it from the keyboard. For every attribute of an object, open it in the <a href="#object-taxonomy">Tree Explorer</a>.</p>
       </div>
+    </div>
+    <div class="view-tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowTreeView">Tree Explorer</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowTableView">Table View</button>
+      <button type="button" role="tab" aria-selected="false" data-go-page="objectTaxonomy" data-go-click="sotShowRelView">Relationships</button>
+      <button type="button" class="active" role="tab" aria-selected="true" aria-current="page">Sunburst</button>
     </div>
 
     <div class="sb-controls">
@@ -43459,6 +43473,15 @@ function focusActivePageHeading() {
 }
 Object.entries(pageTabs).forEach(([name, tab]) => {
   if (tab) tab.addEventListener("click", () => { setActivePage(name); focusActivePageHeading(); });
+});
+// Taxonomy view tabs that live on another page (Sunburst <-> Tree/Table/Relationships).
+document.addEventListener("click", event => {
+  const btn = event.target.closest(".view-tabs [data-go-page]");
+  if (!btn) return;
+  setActivePage(btn.dataset.goPage);
+  if (btn.dataset.goClick) document.getElementById(btn.dataset.goClick)?.click();
+  const view = document.querySelector(".page-view:not([hidden])");
+  (view?.querySelector('.view-tabs [role="tab"].active') || view?.querySelector("h2"))?.focus({ preventScroll: true });
 });
 document.getElementById("skipToContent")?.addEventListener("click", event => {
   event.preventDefault();
