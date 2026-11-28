@@ -51292,6 +51292,9 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
     onPremBtn.setAttribute("aria-checked", String(!cloud));
     cloudBtn.classList.toggle("active", cloud);
     cloudBtn.setAttribute("aria-checked", String(cloud));
+    // Radio group: one Tab stop (the checked option); arrow keys move the selection.
+    onPremBtn.tabIndex = cloud ? -1 : 0;
+    cloudBtn.tabIndex = cloud ? 0 : -1;
     onPremRetention.hidden = cloud;
     cloudRetention.hidden = !cloud;
     onPremNote.hidden = cloud;
@@ -51301,6 +51304,15 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
   }
   onPremBtn.addEventListener("click", () => setSizingDeployment(false));
   cloudBtn.addEventListener("click", () => setSizingDeployment(true));
+  cloudBtn.tabIndex = -1;
+  onPremBtn.parentElement.addEventListener("keydown", event => {
+    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    // Two options: any arrow switches; Home/End pick the first/last.
+    const toCloud = event.key === "End" ? true : event.key === "Home" ? false : !isCloud;
+    setSizingDeployment(toCloud);
+    (toCloud ? cloudBtn : onPremBtn).focus();
+  });
 
   const archiveOnPrem = document.getElementById("sizingArchiveEnabledOnPrem");
   const frozenDaysOnPrem = document.getElementById("sizingFrozenDaysOnPrem");
