@@ -5391,6 +5391,8 @@ dialog.side-panel::backdrop { background: rgba(15,23,42,.35); }
 .patterns-hero.hero-folded .hero-text-more { display: none; }
 .patterns-hero.hero-foldable .hero-more:not([hidden]) { display: inline-flex; align-items: center; min-height: 32px; margin-top: 6px; padding: 4px 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 
+.sizing-live-note { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -12905,7 +12907,7 @@ INGEST PROCESSOR
       </div>
     </section>
 
-    <div class="method-actions"><button id="calculateIndexSizing" class="primary-button" type="button">Calculate</button></div>
+    <p class="sizing-live-note">Results update as you change the values.</p>
     <div id="sizingCalculatorResult" class="sizing-result" aria-live="polite"></div>
   </section>
 
@@ -51173,7 +51175,6 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
   const onPremNote = document.getElementById("sizingOnPremNote");
   const cloudNote = document.getElementById("sizingCloudNote");
   const clusterSection = document.getElementById("sizingClusterSection");
-  const calcBtn = document.getElementById("calculateIndexSizing");
   const resultEl = document.getElementById("sizingCalculatorResult");
 
   let isCloud = false;
@@ -51189,7 +51190,7 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
     onPremNote.hidden = cloud;
     cloudNote.hidden = !cloud;
     clusterSection.hidden = cloud;
-    resultEl.innerHTML = "";
+    runSizing();
   }
   onPremBtn.addEventListener("click", () => setSizingDeployment(false));
   cloudBtn.addEventListener("click", () => setSizingDeployment(true));
@@ -51254,11 +51255,20 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
     if (input.matches('input[type="number"][aria-invalid="true"]') && input.value.trim() !== "" && input.checkValidity()) clearSizingError(input);
   });
 
-  calcBtn.addEventListener("click", () => {
+  // Results update live. While typing, an invalid value just holds the last result; leaving
+  // the field (change) shows its error and replaces the result with a summary.
+  const sizingFieldsValid = () => [...sizingPage.querySelectorAll('input[type="number"]')]
+    .every(input => input.disabled || !input.offsetParent || (input.value.trim() !== "" && input.checkValidity()));
+  sizingPage.addEventListener("input", event => {
+    if (event.target.matches('input[type="number"]') && sizingFieldsValid()) runSizing();
+  });
+  sizingPage.addEventListener("change", event => {
+    if (event.target.matches("input, select")) runSizing();
+  });
+  function runSizing() {
     const invalidInputs = validateSizingInputs();
     if (invalidInputs.length) {
       resultEl.innerHTML = '<div class="form-error-summary" role="alert">' + (invalidInputs.length === 1 ? "1 field needs" : invalidInputs.length + " fields need") + ' a valid value before the sizing can be calculated.</div>';
-      invalidInputs[0].focus();
       return;
     }
     const dailyIngest = Math.max(0, sv("sizingDailyIngest"));
@@ -51303,7 +51313,8 @@ document.getElementById("exportValueAssessment").addEventListener("click",()=>{r
         + '<div class="eccs-note" style="margin-top:14px"><strong>Daily ingest to licence: ' + fmtGB(dailyIngest) + '/day.</strong> Splunk Cloud manages replication, search availability and the indexer fleet for this ingest volume -- there is no customer-configurable Replication Factor, Search Factor or indexer count to plan. Self Storage data is exported to your own S3-compatible bucket and is not directly searchable without restoration.</div>'
         + '<div class="eccs-note" style="margin-top:12px"><strong>Planning estimate only.</strong> This is a technical footprint estimate, not an official Splunk Cloud quote or licence recommendation -- confirm actual licensed capacity and Self Storage terms with Splunk.</div>';
     }
-  });
+  }
+  runSizing();
 })();
 
 /* ------------------------------------------------------------------------ *
