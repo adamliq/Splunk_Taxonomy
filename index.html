@@ -5319,6 +5319,18 @@ a:not([class]):hover { color: #1e3a8a; }
 .page-view h2[tabindex="-1"]:focus { outline: none; }
 .page-view h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
 
+/* Mobile menu: a visible close button inside the drawer; 44px touch targets. */
+.app-nav-close { display: none; }
+.app-sidebar.mobile-open .app-nav-close {
+  display: block; align-self: flex-end; margin: 0 0 6px; padding: 10px 14px; min-height: 44px;
+  border: 1px solid rgba(255,255,255,.34); border-radius: 10px; background: rgba(255,255,255,.08); color: #fff; font-weight: 800;
+}
+.app-sidebar.mobile-open .app-nav-close:hover { background: rgba(255,255,255,.16); }
+.app-nav-toggle { width: 44px; height: 44px; }
+.app-nav-toggle-bars { top: 21px; left: 12px; right: 12px; }
+.back-to-top-btn { min-width: 44px; min-height: 44px; }
+.app-breadcrumb .crumb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 4px; }
+
 /* Static summary pills read as text, not as clickable filter chips. */
 .patterns-stat { padding: 2px 0; border: none; border-radius: 0; background: none; }
 .patterns-stats { gap: 6px 18px; }
@@ -5361,6 +5373,7 @@ a:not([class]):hover { color: #1e3a8a; }
 <div class="app-nav-backdrop" id="appNavBackdrop" hidden></div>
 <main class="app-shell">
   <nav class="app-sidebar" id="appSidebarNav" aria-label="Main menu">
+    <button type="button" class="app-nav-close" id="appNavClose" aria-label="Close menu">Close &times;</button>
     <div class="side-item side-single">
       <button id="showInfoPage" class="page-tab active" type="button" aria-controls="infoPage" aria-current="page"><span>Home</span><span class="side-link-glyph" aria-hidden="true">&rarr;</span></button>
     </div>
@@ -43594,22 +43607,38 @@ if (backToTopBtn) {
 const appNavToggle = document.getElementById("appNavToggle");
 const appSidebarNav = document.getElementById("appSidebarNav");
 const appNavBackdrop = document.getElementById("appNavBackdrop");
-function setMobileNavOpen(open) {
+// While the drawer is open everything behind it is inert, so Tab stays inside the menu.
+const APP_NAV_INERT = ["#skipToContent", ".app-header", ".global-search-bar", ".app-content", "#backToTopBtn"];
+function setMobileNavOpen(open, returnFocus = false) {
   if (!appSidebarNav) return;
+  const wasOpen = appSidebarNav.classList.contains("mobile-open");
   appSidebarNav.classList.toggle("mobile-open", open);
   if (appNavToggle) appNavToggle.setAttribute("aria-expanded", String(open));
   if (appNavBackdrop) appNavBackdrop.hidden = !open;
+  APP_NAV_INERT.forEach(sel => document.querySelectorAll(sel).forEach(el => { el.inert = open; }));
+  if (open && !wasOpen) {
+    (appSidebarNav.querySelector(".page-tab.active") || appSidebarNav.querySelector(".page-tab"))?.focus();
+  } else if (!open && wasOpen && returnFocus && appNavToggle) {
+    appNavToggle.focus();
+  }
 }
 if (appNavToggle && appSidebarNav) {
   appNavToggle.addEventListener("click", () => setMobileNavOpen(!appSidebarNav.classList.contains("mobile-open")));
 }
-if (appNavBackdrop) appNavBackdrop.addEventListener("click", () => setMobileNavOpen(false));
+document.getElementById("appNavClose")?.addEventListener("click", () => setMobileNavOpen(false, true));
+if (appNavBackdrop) appNavBackdrop.addEventListener("click", () => setMobileNavOpen(false, true));
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && appSidebarNav && appSidebarNav.classList.contains("mobile-open")) setMobileNavOpen(false);
+  if (event.key === "Escape" && appSidebarNav && appSidebarNav.classList.contains("mobile-open")) setMobileNavOpen(false, true);
 });
+// Leaving the mobile layout with the drawer open must not leave the page inert.
+window.matchMedia("(min-width: 901px)").addEventListener?.("change", e => { if (e.matches) setMobileNavOpen(false); });
 if (appSidebarNav) {
   appSidebarNav.querySelectorAll(".page-tab").forEach(tab => {
-    tab.addEventListener("click", () => setMobileNavOpen(false));
+    tab.addEventListener("click", () => {
+      const wasOpen = appSidebarNav.classList.contains("mobile-open");
+      setMobileNavOpen(false);
+      if (wasOpen) focusActivePageHeading();
+    });
   });
 }
 
