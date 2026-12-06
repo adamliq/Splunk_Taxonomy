@@ -1,5 +1,6 @@
 // Regression tests for the Splunk object taxonomy (SOT): the data rules its views rely on,
-// and the Exposure Analytics components and Asset and Risk Intelligence entry.
+// the Exposure Analytics components and Asset and Risk Intelligence entry, and the Splunk version,
+// version history and pointers (to other entries and to the LATCH taxonomy) that entries carry.
 //
 // Run from the repository root:   node --test tests/object-taxonomy.test.js
 // Needs Node 18+ and the `playwright` package with Chromium (npm i -D playwright && npx playwright install chromium).
@@ -7,6 +8,7 @@
 //   LATCH_URL=https://adamliq.github.io/Splunk_Taxonomy/index.html node --test tests/object-taxonomy.test.js
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright");
@@ -19,7 +21,7 @@ before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
 async function openApp(hash = "", viewport = { width: 1440, height: 900 }) {
-  const context = await browser.newContext({ viewport });
+  const context = await browser.newContext({ viewport, acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -29,6 +31,10 @@ async function openApp(hash = "", viewport = { width: 1440, height: 900 }) {
 }
 
 const detailRow = (page, label) => page.locator("#sotTreeDetailPanel .sot-detail-row", { hasText: label });
+// The row whose label is exactly this text ("Version history" is also part of a longer label).
+const exactRow = (page, label) => page.locator("#sotTreeDetailPanel .sot-detail-row").filter({ has: page.locator(".label", { hasText: new RegExp(`^${label}$`) }) });
+const attribute = (page, label) => page.locator("#sotTreeDetailPanel .attr-table tr").filter({ has: page.locator(".attr-label", { hasText: new RegExp(`^${label}$`) }) }).locator(".attr-value");
+const heading = page => page.locator("#sotTreeDetailPanel h2").innerText();
 
 test("object names and instance IDs are unique, and every object sits in the tree", async () => {
   const { context, page, errors } = await openApp("#object-taxonomy");
@@ -141,5 +147,201 @@ test("component names stay inside the tree on a phone", async () => {
   const shell = await page.evaluate(() => { const el = document.getElementById("sotTreeShell"); return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }; });
   assert.ok(shell.scrollWidth <= shell.clientWidth, `the tree scrolls sideways: ${shell.scrollWidth}px of content in ${shell.clientWidth}px`);
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390, "the page does not scroll sideways");
+  await context.close();
+});
+
+test("a Splunk version and a version history are well formed, and every pointer names another entry", async () => {
+  const { context, page } = await openApp("#object-taxonomy");
+  const { versioned, withHistory, ...problems } = await page.evaluate(() => {
+    const CHANGES = ["Added", "Renamed", "Replaced", "Removed", "Superseded", "Deprecated", "Defunct"];
+    const plain = v => typeof v === "string" && v.trim() !== "" && !/["\t\n]/.test(v);
+    const records = SOT_OBJECTS.flatMap(o => (o.history || []).map(h => ({ o, h })));
+    return {
+      versioned: SOT_OBJECTS.filter(o => o.version !== undefined).length,
+      withHistory: SOT_OBJECTS.filter(o => o.history !== undefined).length,
+      badVersion: SOT_OBJECTS.filter(o => o.version !== undefined && !plain(o.version)).map(o => o.name),
+      emptyHistory: SOT_OBJECTS.filter(o => o.history !== undefined && !(Array.isArray(o.history) && o.history.length)).map(o => o.name),
+      unknownChange: records.filter(({ h }) => !CHANGES.includes(h.change)).map(({ o, h }) => `${o.name}: ${h.change}`),
+      noRelease: records.filter(({ h }) => !plain(h.version)).map(({ o }) => o.name),
+      noNote: records.filter(({ h }) => !plain(h.note)).map(({ o }) => o.name),
+      danglingPointer: records.flatMap(({ o, h }) => (Array.isArray(h.ref) ? h.ref : ["(no pointer list)"]).filter(r => r === o.name || !SOT_OBJECTS.some(x => x.name === r)).map(r => `${o.name} -> ${r}`)),
+    };
+  });
+  assert.ok(versioned > 0 && withHistory > 0, "the taxonomy records versions and version histories");
+  assert.deepEqual(problems, { badVersion: [], emptyHistory: [], unknownChange: [], noRelease: [], noNote: [], danglingPointer: [] });
+  await context.close();
+});
+
+test("an entry with a Splunk version resolves every link, and the LATCH nodes it points to point back", async () => {
+  const { context, page } = await openApp("#object-taxonomy");
+  const problems = await page.evaluate(() => {
+    const versioned = SOT_OBJECTS.filter(o => o.version !== undefined);
+    // A LATCH node points to a SOT code, which opens the first object with that code.
+    const opens = code => SOT_OBJECTS.find(o => o.sotCode === code);
+    return {
+      unresolved: versioned.flatMap(o => [...o.deps, ...o.feeds, ...(o.parent ? [o.parent] : [])].filter(n => !sotResolve(n)).map(n => `${o.name}: ${n}`)),
+      unknownNode: versioned.flatMap(o => (o.relatedTax || []).filter(c => !nodes.some(n => n.code === c)).map(c => `${o.name}: ${c}`)),
+      notPointedBack: versioned.filter(o => opens(o.sotCode) === o).flatMap(o => (o.relatedTax || []).filter(c => { const n = nodes.find(x => x.code === c); return n && !(n.relatedSot || []).includes(o.sotCode); }).map(c => `${c} -> ${o.name}`)),
+      pointsNowhere: nodes.flatMap(n => (n.relatedSot || []).filter(c => !opens(c)).map(c => `${n.code} -> ${c}`)),
+    };
+  });
+  assert.deepEqual(problems, { unresolved: [], unknownNode: [], notPointedBack: [], pointsNowhere: [] });
+  await context.close();
+});
+
+test("a renamed entry shows the change, its release and a pointer that opens the counterpart", async () => {
+  const { context, page, errors } = await openApp(objectLink("Finding Suppression Rule"));
+  assert.equal(await heading(page), "Finding Suppression Rule");
+  assert.equal(await attribute(page, "Splunk version").innerText(), "Splunk Enterprise Security 8.7");
+
+  const records = exactRow(page, "Version history").locator(".sot-history > li");
+  assert.equal(await records.count(), await page.evaluate(() => SOT_BY_NAME.get("Finding Suppression Rule").history.length));
+  assert.equal(await records.first().locator(".sot-change").innerText(), "Renamed");
+  assert.equal(await records.first().locator(".sot-history-head b").innerText(), "Splunk Enterprise Security 8.0.0");
+  const pointer = records.first().locator('.ref-pill[data-ref="Notable Event Suppression"]');
+  assert.equal(await pointer.locator(".ref-code").innerText(), await page.evaluate(() => SOT_BY_NAME.get("Notable Event Suppression").sotCode), "the pointer carries the SOT code of the entry it opens");
+
+  await pointer.click();
+  assert.equal(await heading(page), "Notable Event Suppression");
+  assert.equal(await page.evaluate(() => decodeURIComponent(location.hash)), "#object-taxonomy?object=Notable Event Suppression");
+  assert.equal(await exactRow(page, "Version history").locator('.sot-history > li .ref-pill[data-ref="Finding Suppression Rule"]').count(), 1, "the former name points to the current one");
+  assert.ok((await exactRow(page, "Named in the version history of").locator(".ref-pill").allInnerTexts()).some(text => text.startsWith("Finding Suppression Rule")), "and lists the entries whose history names it");
+  assert.equal(await page.locator("#sotTreeDetailPanel .ref-missing").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a removed feature is kept as a legacy entry with the release of each change", async () => {
+  const legacy = "Federated Search for Amazon S3 (Legacy)", current = "Federated Search for Amazon S3 (FS-S3)";
+  const { context, page, errors } = await openApp(objectLink(legacy));
+  assert.equal(await heading(page), legacy);
+  assert.equal(await attribute(page, "Lifecycle").innerText(), "Superseded");
+  const records = exactRow(page, "Version history").locator(".sot-history > li");
+  assert.deepEqual(await records.locator(".sot-change").allInnerTexts(), ["Superseded", "Deprecated", "Removed"]);
+  assert.deepEqual(await records.locator(".sot-history-head b").allInnerTexts(), ["Splunk Cloud Platform 10.4.2604", "Splunk Cloud Platform 10.4.2604", "Splunk Cloud Platform 10.6"]);
+  assert.equal(await records.last().locator(".sot-change.sot-change-removed").count(), 1);
+
+  await records.first().locator(`.ref-pill[data-ref="${current}"]`).click();
+  assert.equal(await heading(page), current);
+  assert.ok((await exactRow(page, "Named in the version history of").locator(".ref-pill").allInnerTexts()).some(text => text.startsWith(legacy)), "the current entry leads back to the one it replaced");
+
+  // What the 10.6 release notes remove is recorded with that release, on a legacy entry or on the entry it concerns.
+  const removed = await page.evaluate(() => Object.fromEntries(["Analytics Workspace", "Federated Search for Amazon S3 (Legacy)", "sdselect Command", "TLS/SSL Certificate"].map(name => {
+    const o = SOT_BY_NAME.get(name);
+    return [name, o ? (o.history || []).filter(h => h.change === "Removed").map(h => h.version) : null];
+  })));
+  for (const [name, releases] of Object.entries(removed)) assert.deepEqual(releases, ["Splunk Cloud Platform 10.6"], `${name} records its removal in 10.6`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an entry without a recorded version says so and shows no version history", async () => {
+  const { context, page } = await openApp(objectLink("Search Macro"));
+  assert.equal(await heading(page), "Search Macro");
+  assert.equal(await page.evaluate(() => SOT_BY_NAME.get("Search Macro").version), undefined);
+  assert.equal(await attribute(page, "Splunk version").count(), 0);
+  assert.match(await page.locator("#sotTreeDetailPanel .sot-not-recorded").innerText(), /Splunk version/);
+  assert.equal(await exactRow(page, "Version history").count(), 0);
+  await context.close();
+});
+
+test("a former name opens the renamed entry, which records the rename", async () => {
+  const { context, page, errors } = await openApp(objectLink("Threat Intelligence Framework"));
+  assert.equal(await heading(page), "ES Native Threat Intelligence");
+  assert.equal(await page.evaluate(() => decodeURIComponent(location.hash)), "#object-taxonomy?object=ES Native Threat Intelligence");
+  const record = exactRow(page, "Version history").locator(".sot-history > li").first();
+  assert.equal(await record.locator(".sot-change").innerText(), "Renamed");
+  assert.match(await record.locator(".sot-history-note").innerText(), /Threat Intelligence Framework/);
+
+  const aliases = await page.evaluate(() => Object.entries(SOT_FORMER_NAMES).map(([former, current]) => ({
+    former, current,
+    resolves: SOT_BY_NAME.get(former) === SOT_OBJECTS.find(o => o.name === current),
+    duplicate: SOT_OBJECTS.some(o => o.name === former),
+    recorded: (SOT_OBJECTS.find(o => o.name === current)?.history || []).some(h => h.change === "Renamed"),
+  })));
+  assert.ok(aliases.length >= 8);
+  for (const a of aliases) {
+    assert.ok(a.resolves, `${a.former} opens ${a.current}`);
+    assert.ok(!a.duplicate, `${a.former} is an alias, not a second object`);
+    assert.ok(a.recorded, `${a.current} records that it was renamed`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a release number finds the entries whose version history mentions it", async () => {
+  const { context, page } = await openApp("#object-taxonomy");
+  // 8.4.0 appears in the version history of Detection Studio and nowhere else in the entry.
+  assert.equal(await page.evaluate(() => { const o = SOT_BY_NAME.get("Detection Studio"); return `${o.name} ${o.config} ${o.def} ${o.notes}`.includes("8.4.0"); }), false);
+  await page.fill("#sotTreeSearch", "Enterprise Security 8.4.0");
+  await page.waitForSelector('#sotTreeShell .tree-row[data-name="Detection Studio"]');
+  await page.fill("#sotTreeSearch", "");
+
+  await page.click("#sotShowTableView");
+  await page.fill("#sotSearchBox", "Enterprise Security 8.4.0");
+  const shown = await page.locator("#sotTableBody tr[data-id]").evaluateAll(rows => rows.map(r => r.dataset.id));
+  assert.ok(shown.includes("Detection Studio"), "the table search reads the version history");
+  assert.ok(shown.length < await page.evaluate(() => SOT_OBJECTS.length), "and still narrows the list");
+  await context.close();
+});
+
+test("the CSV export carries the Splunk version and the version history", async () => {
+  const { context, page } = await openApp("#object-taxonomy");
+  await page.click("#sotShowTableView");
+  await page.fill("#sotSearchBox", "Finding Suppression Rule");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#sotExportBtn")]);
+  const lines = fs.readFileSync(await download.path(), "utf8").split("\n");
+  const header = lines[0].split(",");
+  for (const column of ["version", "history", "relatedTax"]) assert.ok(header.includes(column), `the export has a ${column} column`);
+  const row = lines.find(line => line.includes('"Finding Suppression Rule"'));
+  assert.ok(row, "the entry is exported");
+  assert.ok(row.includes('"Splunk Enterprise Security 8.7"'), "with its Splunk version");
+  assert.match(row, /"Renamed, Splunk Enterprise Security 8\.0\.0: [^"]*\[Notable Event Suppression\]"/, "and its history, as change, release, note and pointers");
+
+  // Several records share one cell, separated by " | ".
+  await page.fill("#sotSearchBox", "Federated Search for Amazon S3 (Legacy)");
+  const [second] = await Promise.all([page.waitForEvent("download"), page.click("#sotExportBtn")]);
+  const legacy = fs.readFileSync(await second.path(), "utf8").split("\n").find(line => line.includes('"Federated Search for Amazon S3 (Legacy)"'));
+  const history = legacy.match(/"(?:[^"]|"")*"/g)[header.indexOf("history")];
+  assert.deepEqual(history.slice(1, -1).split(" | ").map(record => record.split(":")[0]),
+    ["Superseded, Splunk Cloud Platform 10.4.2604", "Deprecated, Splunk Cloud Platform 10.4.2604", "Removed, Splunk Cloud Platform 10.6"]);
+  await context.close();
+});
+
+test("an entry and the LATCH node it corresponds to open each other", async () => {
+  const { context, page, errors } = await openApp(objectLink("Detection Studio"));
+  const code = await page.evaluate(() => SOT_BY_NAME.get("Detection Studio").sotCode);
+  await exactRow(page, "Related TAX-XX \\(LATCH taxonomy\\)").locator('.ref-pill[data-jump-tax="TAX-05.05.02"]').click();
+  await page.waitForFunction(() => state.selectedCode === "TAX-05.05.02" && document.getElementById("detail").offsetParent !== null);
+  assert.match(await page.locator("#detail").innerText(), /Detection Coverage/);
+  await page.locator(`#detail .ref-pill[data-jump-sot="${code}"]`).click();
+  await page.waitForFunction(() => document.querySelector("#sotTreeDetailPanel h2")?.offsetParent != null);
+  assert.equal(await heading(page), "Detection Studio");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the Splunk Cloud Platform 10.6 and Enterprise Security 8.7 components sit under their parents", async () => {
+  const { context, page } = await openApp("#object-taxonomy");
+  const expected = {
+    "Admin Config Service (ACS)": ["ACS API", "ACS CLI"],
+    "Splunk Sidecar": ["Sidecar Supervisor", "IPC Broker Sidecar"],
+    "Machine Data Lake": ["Raw Table", "Analytics Table"],
+    "Splunk Cloud Platform Subscription": ["Workload-based Subscription", "Activity-based Subscription (ABP)"],
+    "Splunk Enterprise Security": ["Enterprise Security Essentials Edition", "Enterprise Security Premier Edition"],
+    "Mission Control": ["Analyst Queue", "Team-based Queue"],
+    "Threat Intelligence Management (Cloud)": ["Safelist Library", "Cisco Talos Enrichment"],
+    "User and Entity Behavior Analytics (UEBA)": ["UEBA Detection", "Finding Exclusion Rule"],
+  };
+  const actual = await page.evaluate(parents => Object.fromEntries(parents.map(name => {
+    const parent = SOT_BY_NAME.get(name);
+    return [name, parent ? { version: parent.version, components: sotChildren(parent).map(o => o.name), unversioned: sotChildren(parent).filter(o => o.version === undefined).map(o => o.name) } : null];
+  })), Object.keys(expected));
+  for (const [parent, components] of Object.entries(expected)) {
+    assert.ok(actual[parent], `${parent} is in the taxonomy`);
+    assert.ok(actual[parent].version, `${parent} carries a Splunk version`);
+    for (const name of components) assert.ok(actual[parent].components.includes(name), `${name} is a component of ${parent}`);
+    assert.deepEqual(actual[parent].unversioned, [], `every component of ${parent} carries a Splunk version`);
+  }
   await context.close();
 });
