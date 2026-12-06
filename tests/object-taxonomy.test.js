@@ -150,16 +150,17 @@ test("component names stay inside the tree on a phone", async () => {
   await context.close();
 });
 
-test("a Splunk version and a version history are well formed, and every pointer names another entry", async () => {
+test("every entry carries a Splunk version, a version history is well formed, and every pointer names another entry", async () => {
   const { context, page } = await openApp("#object-taxonomy");
-  const { versioned, withHistory, ...problems } = await page.evaluate(() => {
+  const { withHistory, ...problems } = await page.evaluate(() => {
     const CHANGES = ["Added", "Renamed", "Replaced", "Removed", "Superseded", "Deprecated", "Defunct"];
     const plain = v => typeof v === "string" && v.trim() !== "" && !/["\t\n]/.test(v);
     const records = SOT_OBJECTS.flatMap(o => (o.history || []).map(h => ({ o, h })));
     return {
-      versioned: SOT_OBJECTS.filter(o => o.version !== undefined).length,
       withHistory: SOT_OBJECTS.filter(o => o.history !== undefined).length,
-      badVersion: SOT_OBJECTS.filter(o => o.version !== undefined && !plain(o.version)).map(o => o.name),
+      // The release whose documentation the entry was checked against, or a statement that the documentation is
+      // not versioned or does not describe it.
+      badVersion: SOT_OBJECTS.filter(o => !plain(o.version)).map(o => o.name),
       emptyHistory: SOT_OBJECTS.filter(o => o.history !== undefined && !(Array.isArray(o.history) && o.history.length)).map(o => o.name),
       unknownChange: records.filter(({ h }) => !CHANGES.includes(h.change)).map(({ o, h }) => `${o.name}: ${h.change}`),
       noRelease: records.filter(({ h }) => !plain(h.version)).map(({ o }) => o.name),
@@ -167,25 +168,25 @@ test("a Splunk version and a version history are well formed, and every pointer 
       danglingPointer: records.flatMap(({ o, h }) => (Array.isArray(h.ref) ? h.ref : ["(no pointer list)"]).filter(r => r === o.name || !SOT_OBJECTS.some(x => x.name === r)).map(r => `${o.name} -> ${r}`)),
     };
   });
-  assert.ok(versioned > 0 && withHistory > 0, "the taxonomy records versions and version histories");
+  assert.ok(withHistory > 0, "the taxonomy records version histories");
   assert.deepEqual(problems, { badVersion: [], emptyHistory: [], unknownChange: [], noRelease: [], noNote: [], danglingPointer: [] });
   await context.close();
 });
 
-test("an entry with a Splunk version resolves every link, and the LATCH nodes it points to point back", async () => {
+test("every entry resolves every link, and an entry and the LATCH nodes it corresponds to point to each other", async () => {
   const { context, page } = await openApp("#object-taxonomy");
   const problems = await page.evaluate(() => {
-    const versioned = SOT_OBJECTS.filter(o => o.version !== undefined);
     // A LATCH node points to a SOT code, which opens the first object with that code.
     const opens = code => SOT_OBJECTS.find(o => o.sotCode === code);
     return {
-      unresolved: versioned.flatMap(o => [...o.deps, ...o.feeds, ...(o.parent ? [o.parent] : [])].filter(n => !sotResolve(n)).map(n => `${o.name}: ${n}`)),
-      unknownNode: versioned.flatMap(o => (o.relatedTax || []).filter(c => !nodes.some(n => n.code === c)).map(c => `${o.name}: ${c}`)),
-      notPointedBack: versioned.filter(o => opens(o.sotCode) === o).flatMap(o => (o.relatedTax || []).filter(c => { const n = nodes.find(x => x.code === c); return n && !(n.relatedSot || []).includes(o.sotCode); }).map(c => `${c} -> ${o.name}`)),
+      unresolved: SOT_OBJECTS.flatMap(o => [...o.deps, ...o.feeds, ...(o.parent ? [o.parent] : [])].filter(n => !sotResolve(n)).map(n => `${o.name}: ${n}`)),
+      unknownNode: SOT_OBJECTS.flatMap(o => (o.relatedTax || []).filter(c => !nodes.some(n => n.code === c)).map(c => `${o.name}: ${c}`)),
+      notPointedBack: SOT_OBJECTS.filter(o => opens(o.sotCode) === o).flatMap(o => (o.relatedTax || []).filter(c => { const n = nodes.find(x => x.code === c); return n && !(n.relatedSot || []).includes(o.sotCode); }).map(c => `${c} -> ${o.name}`)),
       pointsNowhere: nodes.flatMap(n => (n.relatedSot || []).filter(c => !opens(c)).map(c => `${n.code} -> ${c}`)),
+      notPointedTo: nodes.flatMap(n => (n.relatedSot || []).filter(c => opens(c) && !(opens(c).relatedTax || []).includes(n.code)).map(c => `${opens(c).name} -> ${n.code}`)),
     };
   });
-  assert.deepEqual(problems, { unresolved: [], unknownNode: [], notPointedBack: [], pointsNowhere: [] });
+  assert.deepEqual(problems, { unresolved: [], unknownNode: [], notPointedBack: [], pointsNowhere: [], notPointedTo: [] });
   await context.close();
 });
 
@@ -226,11 +227,18 @@ test("a removed feature is kept as a legacy entry with the release of each chang
   assert.ok((await exactRow(page, "Named in the version history of").locator(".ref-pill").allInnerTexts()).some(text => text.startsWith(legacy)), "the current entry leads back to the one it replaced");
 
   // What the 10.6 release notes remove is recorded with that release, on a legacy entry or on the entry it concerns.
-  const removed = await page.evaluate(() => Object.fromEntries(["Analytics Workspace", "Federated Search for Amazon S3 (Legacy)", "sdselect Command", "TLS/SSL Certificate"].map(name => {
+  // TLS 1.0 and 1.1 go in both Splunk Cloud Platform 10.6 and Splunk Enterprise 10.6, so both are recorded.
+  const expected = {
+    "Analytics Workspace": ["Splunk Cloud Platform 10.6"],
+    "Federated Search for Amazon S3 (Legacy)": ["Splunk Cloud Platform 10.6"],
+    "sdselect Command": ["Splunk Cloud Platform 10.6"],
+    "TLS/SSL Certificate": ["Splunk Cloud Platform 10.6", "Splunk Enterprise 10.6"],
+  };
+  const removed = await page.evaluate(names => Object.fromEntries(names.map(name => {
     const o = SOT_BY_NAME.get(name);
     return [name, o ? (o.history || []).filter(h => h.change === "Removed").map(h => h.version) : null];
-  })));
-  for (const [name, releases] of Object.entries(removed)) assert.deepEqual(releases, ["Splunk Cloud Platform 10.6"], `${name} records its removal in 10.6`);
+  })), Object.keys(expected));
+  for (const [name, releases] of Object.entries(expected)) assert.deepEqual(removed[name], releases, `${name} records its removal in 10.6`);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -254,9 +262,15 @@ test("the Enterprise Security 7 names are marked Superseded and point to the ent
     assert.ok(["Renamed", "Replaced", "Superseded"].includes(f.change), `${f.name} records what happened to it in 8.0.0`);
     assert.ok(f.successors.length > 0 && f.successors.every(l => l === "Active"), `${f.name} points to entries that are current`);
   }
-  // The rule behind it: a superseded entry that carries a Splunk version names a current entry that takes its place.
-  assert.deepEqual(await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Superseded" && o.version !== undefined
+  // The rules behind it. A superseded entry names a current entry that takes its place.
+  assert.deepEqual(await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Superseded"
     && !(o.history || []).some(h => (h.ref || []).some(r => SOT_BY_NAME.get(r)?.lifecycle === "Active"))).map(o => o.name)), []);
+  // A current entry does not depend on or feed a superseded one: its links name the replacement.
+  assert.deepEqual(await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Active").flatMap(o => [...o.deps, ...o.feeds]
+    .filter(n => sotResolve(n)?.lifecycle === "Superseded").map(n => `${o.name} -> ${n}`))), []);
+  // An entry that is no longer current records what happened to it, unless the documentation does not describe it.
+  assert.deepEqual(await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle !== "Active" && !(o.history || []).length
+    && !o.version.startsWith("Not found in the Splunk documentation")).map(o => o.name)), []);
 
   // The lifecycle filter lists them with the other superseded entries, each marked in the tree and in the table.
   const expected = await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Superseded").map(o => `${o.name}: Superseded`).sort());
@@ -275,13 +289,53 @@ test("the Enterprise Security 7 names are marked Superseded and point to the ent
   await context.close();
 });
 
-test("an entry without a recorded version says so and shows no version history", async () => {
-  const { context, page } = await openApp(objectLink("Search Macro"));
+test("an entry shows its Splunk version; one added without a version says so and shows no version history", async () => {
+  const { context, page, errors } = await openApp(objectLink("Search Macro"));
   assert.equal(await heading(page), "Search Macro");
-  assert.equal(await page.evaluate(() => SOT_BY_NAME.get("Search Macro").version), undefined);
+  assert.equal(await attribute(page, "Splunk version").innerText(), "Splunk Cloud Platform 10.6 and Splunk Enterprise 10.6");
+  assert.doesNotMatch(await page.locator("#sotTreeDetailPanel .sot-not-recorded").innerText(), /Splunk version/);
+  assert.equal(await exactRow(page, "Version history").count(), 0, "an entry with no recorded change shows no version history");
+
+  // An entry the documentation does not describe says so in place of a release.
+  await page.fill("#sotTreeSearch", "Splunk Storm");
+  await page.locator('#sotTreeShell .tree-row[data-name="Splunk Storm (Historical)"]').click();
+  assert.equal(await heading(page), "Splunk Storm (Historical)");
+  assert.match(await attribute(page, "Splunk version").innerText(), /^Not found in the Splunk documentation \(searched on \d+ \w+ \d{4}\)$/);
+
+  // An entry added later without a version: the version is listed as not yet recorded, with no empty row.
+  await page.evaluate(() => { delete SOT_BY_NAME.get("Search Macro").version; });
+  await page.fill("#sotTreeSearch", "Search Macro");
+  await page.locator('#sotTreeShell .tree-row[data-name="Search Macro"]').click();
+  assert.equal(await heading(page), "Search Macro");
   assert.equal(await attribute(page, "Splunk version").count(), 0);
   assert.match(await page.locator("#sotTreeDetailPanel .sot-not-recorded").innerText(), /Splunk version/);
   assert.equal(await exactRow(page, "Version history").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an entry the documentation deprecates in favour of another is marked Superseded and opens its replacement", async () => {
+  const { context, page, errors } = await openApp(objectLink("UI Text Literal"));
+  assert.equal(await heading(page), "UI Text Literal");
+  assert.equal(await attribute(page, "Lifecycle").innerText(), "Superseded");
+  const record = exactRow(page, "Version history").locator(".sot-history > li").first();
+  assert.equal(await record.locator(".sot-change").innerText(), "Deprecated");
+  assert.equal(await record.locator(".sot-history-head b").innerText(), "Splunk Enterprise 7.2.2");
+  await record.locator('.ref-pill[data-ref="Web Messages"]').click();
+  assert.equal(await heading(page), "Web Messages");
+  assert.equal(await page.evaluate(() => SOT_BY_NAME.get("Web Messages").lifecycle), "Active");
+  assert.ok((await exactRow(page, "Named in the version history of").locator(".ref-pill").allInnerTexts()).some(text => text.startsWith("UI Text Literal")), "the replacement leads back to the entry it replaces");
+
+  // A discontinued entry with no successor in the documentation is Deprecated, with the release or date it ended.
+  const ended = await page.evaluate(() => ["Splunk TV", "App for Anomaly Detection", "Event Renderer"].map(name => {
+    const o = SOT_BY_NAME.get(name);
+    return { name, lifecycle: o?.lifecycle, changes: (o?.history || []).map(h => h.change), dated: (o?.history || []).every(h => h.version.trim() !== "") };
+  }));
+  for (const e of ended) {
+    assert.equal(e.lifecycle, "Deprecated", `${e.name} is marked Deprecated`);
+    assert.ok(e.changes.some(c => ["Defunct", "Deprecated", "Removed"].includes(c)) && e.dated, `${e.name} records when it ended`);
+  }
+  assert.deepEqual(errors, []);
   await context.close();
 });
 
@@ -299,12 +353,15 @@ test("a former name opens the renamed entry, which records the rename", async ()
     duplicate: SOT_OBJECTS.some(o => o.name === former),
     recorded: (SOT_OBJECTS.find(o => o.name === current)?.history || []).some(h => h.change === "Renamed"),
   })));
-  assert.ok(aliases.length >= 8);
+  assert.ok(aliases.length >= 13);
   for (const a of aliases) {
     assert.ok(a.resolves, `${a.former} opens ${a.current}`);
     assert.ok(!a.duplicate, `${a.former} is an alias, not a second object`);
     assert.ok(a.recorded, `${a.current} records that it was renamed`);
   }
+  // The tree follows a rename: no subclass keeps a former name as its label.
+  assert.deepEqual(await page.evaluate(() => Object.values(SOT_TREE).flatMap(d => Object.values(d.classes).flatMap(c => Object.values(c.subclasses)))
+    .filter(label => Object.keys(SOT_FORMER_NAMES).includes(label))), []);
   assert.deepEqual(errors, []);
   await context.close();
 });
