@@ -235,6 +235,46 @@ test("a removed feature is kept as a legacy entry with the release of each chang
   await context.close();
 });
 
+test("the Enterprise Security 7 names are marked Superseded and point to the entries that take their place", async () => {
+  const names = ["Correlation Search", "Notable Event", "Notable Event Suppression", "Incident Review Settings", "Risk Object / Risk Rule"];
+  const { context, page, errors } = await openApp(objectLink("Notable Event"));
+  assert.equal(await heading(page), "Notable Event");
+  assert.equal(await attribute(page, "Lifecycle").innerText(), "Superseded");
+  const record = exactRow(page, "Version history").locator(".sot-history > li").first();
+  assert.equal(await record.locator(".sot-history-head b").innerText(), "Splunk Enterprise Security 8.0.0");
+  assert.equal(await record.locator('.ref-pill[data-ref="Finding"]').count(), 1, "the record points to the Enterprise Security 8 entry");
+
+  const facts = await page.evaluate(list => list.map(name => {
+    const o = SOT_BY_NAME.get(name);
+    const change = (o?.history || []).find(h => h.version === "Splunk Enterprise Security 8.0.0");
+    return { name, lifecycle: o?.lifecycle, change: change?.change, successors: (change?.ref || []).map(r => SOT_BY_NAME.get(r)?.lifecycle) };
+  }), names);
+  for (const f of facts) {
+    assert.equal(f.lifecycle, "Superseded", `${f.name} is marked Superseded`);
+    assert.ok(["Renamed", "Replaced", "Superseded"].includes(f.change), `${f.name} records what happened to it in 8.0.0`);
+    assert.ok(f.successors.length > 0 && f.successors.every(l => l === "Active"), `${f.name} points to entries that are current`);
+  }
+  // The rule behind it: a superseded entry that carries a Splunk version names a current entry that takes its place.
+  assert.deepEqual(await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Superseded" && o.version !== undefined
+    && !(o.history || []).some(h => (h.ref || []).some(r => SOT_BY_NAME.get(r)?.lifecycle === "Active"))).map(o => o.name)), []);
+
+  // The lifecycle filter lists them with the other superseded entries, each marked in the tree and in the table.
+  const expected = await page.evaluate(() => SOT_OBJECTS.filter(o => o.lifecycle === "Superseded").map(o => `${o.name}: Superseded`).sort());
+  const listed = rows => rows.map(r => `${r.dataset.name || r.dataset.id}: ${r.querySelector(".sot-life")?.textContent || "no mark"}`).sort();
+  await page.selectOption("#sotLifecycleFilter", "Superseded");
+  assert.deepEqual(await page.locator("#sotTreeShell .tree-row[data-name]").evaluateAll(listed), expected, "the tree shows the superseded entries and nothing else");
+  await page.click("#sotShowTableView");
+  assert.deepEqual(await page.locator("#sotTableBody tr[data-id]").evaluateAll(listed), expected, "and so does the table");
+
+  // A current entry carries no lifecycle mark.
+  await page.selectOption("#sotLifecycleFilter", "");
+  await page.fill("#sotSearchBox", "Finding Suppression Rule");
+  assert.equal(await page.locator('#sotTableBody tr[data-id="Finding Suppression Rule"] .sot-life').count(), 0);
+  assert.equal(await page.locator('#sotTableBody tr[data-id="Notable Event Suppression"] .sot-life').innerText(), "Superseded");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("an entry without a recorded version says so and shows no version history", async () => {
   const { context, page } = await openApp(objectLink("Search Macro"));
   assert.equal(await heading(page), "Search Macro");
