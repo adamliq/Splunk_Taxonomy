@@ -46,7 +46,7 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. The pattern lists Amazon S3 error codes for a bucket that cannot be reached or read.
+BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*aws* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once. The pattern lists Amazon S3 error codes for a bucket that cannot be reached or read.
 
 index=_internal source="*splunk_ta_aws*" earliest=-30m
 | stats count as log_events count(eval(match(_raw,"(?i)AccessDenied|NoSuchBucket|AllAccessDisabled|InvalidAccessKeyId|SignatureDoesNotMatch"))) as bucket_errors
@@ -88,10 +88,10 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*aws* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_aws*" earliest=-30m
-| stats count as log_events count(eval(match(_raw,"(?i)\b403\b|AccessDenied|ExpiredToken|InvalidClientTokenId|UnrecognizedClientException|not authorized to perform"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}403\b|\b403\W{1,4}(?:client error|forbidden)|AccessDenied|ExpiredToken|InvalidClientTokenId|UnrecognizedClientException|not authorized to perform"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -369,7 +369,7 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*aws* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once.
 
 index=_internal source="*splunk_ta_aws*" earliest=-30m
 | stats count as log_events count(eval(match(_raw,"(?i)AccessDenied|InvalidAccessKeyId|ExpiredToken|SignatureDoesNotMatch|not authorized to perform: s3:"))) as access_errors
@@ -415,7 +415,7 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for AWS's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*aws* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once.
 
 index=_internal source="*splunk_ta_aws*" earliest=-30m
 | stats count as log_events count(eval(match(_raw,"(?i)AccessDenied|InvalidClientTokenId|ExpiredToken|NonExistentQueue|not authorized to perform: sqs:"))) as auth_errors
@@ -486,10 +486,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_microsoft-cloudservices*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|\b401\b|token.{0,40}(expired|fail)"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|(?:status|code|error|occurred|response|http\S*)\W{1,4}401\b|\b401\W{1,4}(?:client error|unauthori[sz]ed)|token.{0,40}(expired|fail)"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -528,14 +528,14 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: Duplicate Event Detection (dq-duplicate-events) — https://adamliq.github.io/Splunk-spl-library/#entry/dq-duplicate-events
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts events whose raw text is identical to another event in the hour. Use an event ID field in place of the hash if the source provides one.
+BASIS: Counts events whose raw text is identical to another event in the hour. Use an event ID field in place of the hash if the source provides one. No events in the hour also fails.
 
 index=<index> sourcetype=<sourcetype> earliest=-1h
 | eval event_hash=sha256(_raw)
 | stats count by event_hash
-| stats sum(count) as events sum(eval(count-1)) as duplicates
+| stats count as distinct_events sum(count) as events sum(eval(count-1)) as duplicates
 | eval duplicate_pct=round(100*duplicates/events,3)
-| where duplicate_pct>=0.1
+| where isnull(duplicate_pct) OR duplicate_pct>=0.1
 
 ------------------------------------------------------------------------
 
@@ -814,10 +814,10 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*splunk_ta_microsoft-cloudservices*" earliest=-30m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset|aborted)|name or service not known|max retries exceeded|\b50[234]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset|aborted)|name or service not known|max retries exceeded|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[234]\b|\b50[234]\W{1,4}(?:server error|bad gateway|service unavailable|gateway time-?out)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -862,7 +862,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=<sourcetype> earliest=-24h _index_earliest=-30m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>30
+| where count=0 OR p95_lag_min>=30
 
 ------------------------------------------------------------------------
 
@@ -880,10 +880,10 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Microsoft Cloud Services's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_microsoft-cloudservices*" earliest=-30m
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|AuthenticationFailed|AuthorizationFailure|AuthorizationPermissionMismatch|AADSTS\d+|invalid_client"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|\b40[13]\W{1,4}(?:client error|unauthori[sz]ed|forbidden)|AuthenticationFailed|AuthorizationFailure|AuthorizationPermissionMismatch|AADSTS\d+|invalid_client"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -928,10 +928,10 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads splunkd's own messages on the forwarder: it logs 'Batch input finished reading file' for each file a batch input has read, and warnings when it cannot remove one. The message text is from memory and was not checked against documentation.
+BASIS: Reads splunkd's own messages on the forwarder: it logs 'Batch input finished reading file' for each file a batch input has read, and warnings when it cannot remove one. The message text is from memory and was not checked against documentation. Limited to lines that name <batch_directory>, so files that Splunk reads from its own spool directory are not counted.
 
-index=_internal sourcetype=splunkd host=<input_host> (component=TailReader OR component=BatchReader) ("Batch input finished reading file" OR sinkhole) earliest=-30m
-| stats count(eval(match(_raw,"Batch input finished reading file"))) as files_finished count(eval(log_level="WARN" OR log_level="ERROR")) as problems
+index=_internal sourcetype=splunkd host=<input_host> (component=TailReader OR component=BatchReader) ("Batch input finished reading file" OR sinkhole) "<batch_directory>" earliest=-30m
+| stats count as log_events count(eval(match(_raw,"Batch input finished reading file"))) as files_finished count(eval(log_level="WARN" OR log_level="ERROR")) as problems
 | where files_finished=0 OR problems>0
 
 ------------------------------------------------------------------------
@@ -1110,9 +1110,10 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Assumes Cribl Stream's internal metrics are sent to a Splunk metrics index. Metric and dimension names were not checked against Cribl documentation. Sums yesterday's inbound bytes across everything that reports; check that leader and worker totals are not both counted.
+BASIS: Assumes Cribl Stream's internal metrics are sent to a Splunk metrics index. Metric and dimension names were not checked against Cribl documentation. Sums yesterday's inbound bytes across everything that reports; check that leader and worker totals are not both counted. No metrics for yesterday also fails.
 
 | mstats sum(_value) as in_bytes where index=<cribl_metrics_index> metric_name="cribl.logstream.total.in_bytes" earliest=-1d@d latest=@d
+| appendpipe [ stats count | where count=0 | eval note="no Cribl metrics received" | fields note ]
 | eval used_gb=round(in_bytes/1024/1024/1024,2), used_pct=round(100*used_gb/<cribl_daily_license_gb>,1)
 | where isnull(used_pct) OR used_pct>=90
 
@@ -1137,10 +1138,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the CrowdStrike add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the CrowdStrike add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*crowdstrike*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset|aborted)|name or service not known|max retries exceeded|\b50[234]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset|aborted)|name or service not known|max retries exceeded|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[234]\b|\b50[234]\W{1,4}(?:server error|bad gateway|service unavailable|gateway time-?out)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -1184,7 +1185,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=<sourcetype> earliest=-24h _index_earliest=-15m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>5
+| where count=0 OR p95_lag_min>=5
 
 ------------------------------------------------------------------------
 
@@ -1202,10 +1203,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the CrowdStrike add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the CrowdStrike add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. The Falcon Data Replicator add-on fetches from Amazon S3 and SQS (CrowdStrike FDR, Splunk Supported Add-ons), so the pattern also lists AWS credential errors.
 
 index=_internal source="*crowdstrike*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|unauthori[sz]ed|access denied|invalid.?(client|token|credential)"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|\b40[13]\W{1,4}(?:client error|forbidden)|unauthori[sz]ed|access.?denied|invalid.?(client|token|credential)|InvalidAccessKeyId|SignatureDoesNotMatch|ExpiredToken"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -1276,7 +1277,7 @@ BASIS: Reads how long each run of the script had been running from splunkd's res
 
 index=_introspection sourcetype=splunk_resource_usage component=PerProcess host=<input_host> data.args="*<script_name>*" earliest=-<lookback>
 | stats max(data.elapsed) as runtime_seconds by data.pid
-| where runtime_seconds > <interval_seconds>
+| where runtime_seconds >= <interval_seconds>
 
 ------------------------------------------------------------------------
 
@@ -1365,7 +1366,7 @@ SPL PROVENANCE: GENERATED-TEMPLATE
 BASIS: A rising-column checkpoint moves when the input reads rows, so this fails when the input read none, or when the server log holds the checkpoint errors that the DB Connect troubleshooting documentation names. The read_count field name was not checked against documentation.
 
 index=_internal sourcetype=dbx* earliest=-<lookback> ((source="*job_metrics*" input_name="<input_name>") OR ReadCheckpointFailException OR "Failed to find checkpoint")
-| stats sum(read_count) as rows_read count(eval(match(_raw,"ReadCheckpointFailException|Failed to find checkpoint"))) as checkpoint_errors
+| stats count as log_events sum(read_count) as rows_read count(eval(match(_raw,"ReadCheckpointFailException|Failed to find checkpoint"))) as checkpoint_errors
 | where isnull(rows_read) OR rows_read=0 OR checkpoint_errors>0
 
 ------------------------------------------------------------------------
@@ -1406,9 +1407,9 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Time since DB Connect last wrote to its own logs (index=_internal sourcetype=dbx*).
+BASIS: Time since the DB Connect Task Server last wrote to its own logs, the dbx_server sourcetypes, which include its health metrics (Common issues for Splunk DB Connect, 4.4). The other dbx sourcetypes are left out: the Python proxy and the search commands write them, and would hide a server that has stopped.
 
-| tstats count max(_time) as last_log where index=_internal sourcetype=dbx* host=<dbx_host> earliest=-24h
+| tstats count max(_time) as last_log where index=_internal sourcetype=dbx_server* host=<dbx_host> earliest=-24h
 | eval minutes_silent=round((now()-last_log)/60,1)
 | where count=0 OR minutes_silent > <max_silent_minutes>
 
@@ -1428,11 +1429,11 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Fails when DB Connect has written nothing to its logs, or when its logs or splunkd's messages about its scripts mention the task server failing. The error text is a best guess and needs matching to what your version logs.
+BASIS: Fails when the Task Server has written nothing to its own logs (the dbx_server sourcetypes), or when DB Connect's logs or splunkd's messages about its scripts mention the task server failing. The start-up failure that ends in java: not found is the one the documentation shows (Common issues for Splunk DB Connect, 4.4); the other error text is a best guess and needs matching to what your version logs.
 
-index=_internal host=<dbx_host> (sourcetype=dbx* OR (sourcetype=splunkd component=ExecProcessor splunk_app_db_connect)) earliest=-15m
-| stats count(eval(like(sourcetype,"dbx%"))) as dbx_log_events count(eval(match(_raw,"(?i)task ?server.{0,60}(not running|fail|stopp|cannot communicate)|Address already in use|OutOfMemoryError"))) as task_server_errors
-| where dbx_log_events=0 OR task_server_errors>0
+index=_internal host=<dbx_host> (sourcetype=dbx* OR (sourcetype=splunkd (component=ExecProcessor OR component=ModularInputs) splunk_app_db_connect)) earliest=-15m
+| stats count as log_events count(eval(like(sourcetype,"dbx_server%"))) as task_server_log_events count(eval(match(_raw,"(?i)task ?server.{0,60}(not running|fail|stopp|cannot communicate)|cannot communicate with (the )?task ?server|Address already in use|OutOfMemoryError|java: not found"))) as task_server_errors
+| where task_server_log_events=0 OR task_server_errors>0
 
 ------------------------------------------------------------------------
 
@@ -1455,12 +1456,12 @@ LOOKBACK WINDOW: 5 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: The Data Stream Processor does not write this to Splunk itself: assumes pipeline status events are collected into a telemetry index, as this catalogue's Ingest Processor checks do. Field names are placeholders for that feed.
+BASIS: The Data Stream Processor does not write this to Splunk itself: assumes pipeline status events are collected into a telemetry index, as this catalogue's Ingest Processor checks do. Field names are placeholders for that feed. Takes ACTIVE or ACTIVATED as the running state; change it to the value your feed carries.
 
 index=<dsp_telemetry_index> pipeline_id=<pipeline_id> earliest=-5m
 | stats latest(status) as status latest(_time) as last_status by pipeline_id
 | appendpipe [ stats count | where count=0 | eval pipeline_id="<pipeline_id>", status="no status received" ]
-| where status!="ACTIVE"
+| where isnull(status) OR (status!="ACTIVE" AND status!="ACTIVATED")
 
 ------------------------------------------------------------------------
 
@@ -1501,12 +1502,13 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: The Data Stream Processor does not write this to Splunk itself: assumes pipeline status events are collected into a telemetry index, as this catalogue's Ingest Processor checks do. Field names are placeholders for that feed.
+BASIS: The Data Stream Processor does not write this to Splunk itself: assumes pipeline status events are collected into a telemetry index, as this catalogue's Ingest Processor checks do. Field names are placeholders for that feed. No telemetry for the pipeline, or no records processed, also fails.
 
 index=<dsp_telemetry_index> pipeline_id=<pipeline_id> earliest=-30m
 | stats sum(records_processed) as processed sum(records_failed) as failed by pipeline_id
+| appendpipe [ stats count | where count=0 | eval pipeline_id="<pipeline_id>" ]
 | eval error_pct=round(100*failed/processed,3)
-| where error_pct>=0.5
+| where isnull(error_pct) OR error_pct>=0.5
 
 ------------------------------------------------------------------------
 
@@ -1626,17 +1628,14 @@ PASS CRITERIA: Not yet defined
 FAILURE ACTION: Not yet defined
 AUTOMATION: TBD
 FREQUENCY: TBD
-LOOKBACK WINDOW: 1 hr
+LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts the warnings and errors a deployment client's splunkd logs while it downloads and installs apps. Needs the clients' _internal logs. The component names are from memory and were not checked against documentation.
+BASIS: Uses the search the agent management system itself runs to list agents with an error (query_agents_with_error in agent_management.conf, Splunk Enterprise 10.6): the latest result each client reported for each app, kept when it is not Ok. Needs a deployment server of version 9.2 or later and its _dsappevent index in the search; these indexes do not exist in Splunk Cloud. For an older deployment server, count the ERROR and WARN lines of component=DeployedApplication in the clients' splunkd.log instead; that component name is from memory.
 
-index=_internal sourcetype=splunkd (component=DeployedApplication OR component=DeployedServerclass OR component="DC:DeploymentClient") (log_level=ERROR OR log_level=WARN) earliest=-1h
-| rex "app=(?<app>[^\s,;]+)"
-| fillnull value="unknown" app
-| stats count as failures latest(_raw) as last_message by host app
-| where failures>0
+| tstats latest(data.result) as latestResult where index=_dsappevent earliest=-24h by data.clientId, data.appName
+| search latestResult!="Ok"
 
 ------------------------------------------------------------------------
 
@@ -1801,7 +1800,7 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: export_destination_errors_total is the export-error counter in the Edge Processor metrics reference, and the documentation's destination send failure alert uses it.
+BASIS: export_destination_errors_total is the export-error counter in the Edge Processor metrics reference, and the documentation's destination send failure alert uses it. The documented alert sums the metric; this uses rate_sum(), the function the metrics reference gives for counters, so only errors added in the window fail.
 
 | mstats rate_sum(export_destination_errors_total) as export_errors_per_sec where index=_metrics sourcetype="edge-metrics" earliest=-15m by dataset_name
 | where export_errors_per_sec>0
@@ -1822,11 +1821,12 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts error lines in the Edge Processor log, which is where the documentation points for processing errors. It is a count, not the 0.1% rate: divide by processor_events_in_total if you need the rate.
+BASIS: Counts error lines in the Edge Processor log, which is where the documentation points for processing errors. It is a count, not the 0.1% rate: divide by processor_events_in_total if you need the rate. No Edge Processor log lines in the window also fails.
 
 index=_internal sourcetype="edge-log" earliest=-30m
 | stats count as log_events count(eval(match(_raw,"(?i)\berror\b"))) as error_lines by host
-| where error_lines > <max_error_lines>
+| appendpipe [ stats count | where count=0 | eval host="no Edge Processor log received", log_events=0 ]
+| where log_events=0 OR error_lines > <max_error_lines>
 
 ------------------------------------------------------------------------
 
@@ -1849,7 +1849,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=<sourcetype> earliest=-24h _index_earliest=-15m
 | eval lag_s=_indextime-_time
 | stats count perc95(lag_s) as p95_lag_s
-| where count=0 OR p95_lag_s>60
+| where count=0 OR p95_lag_s>=60
 
 ------------------------------------------------------------------------
 
@@ -1872,10 +1872,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Assumes the Splunk Add-on for Microsoft Office 365 collects the sign-in logs, as this app's input catalogue lists. Reads the add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Assumes the Splunk Add-on for Microsoft Office 365 collects the sign-in logs, as this app's input catalogue lists. Reads the add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*splunk_ta_o365*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset|aborted)|name or service not known|max retries exceeded|\b50[234]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset|aborted)|name or service not known|max retries exceeded|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[234]\b|\b50[234]\W{1,4}(?:server error|bad gateway|service unavailable|gateway time-?out)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -1899,7 +1899,7 @@ BASIS: Age of the newest event, by event time. The sourcetype and source are the
 
 | tstats count max(_time) as last_event where index=<index> sourcetype=o365:graph:api source="AuditLogs.SignIns" earliest=-24h
 | eval age_min=round((now()-last_event)/60,1)
-| where count=0 OR age_min>30
+| where count=0 OR age_min>=30
 
 ------------------------------------------------------------------------
 
@@ -1917,12 +1917,14 @@ LOOKBACK WINDOW: 7 days
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Compares the last complete hour with the hourly average of the seven days before it. No events in those seven days to compare with also fails.
+BASIS: Compares the last complete hour with the average for the same hour of the day over the seven days before it, counting only the days that have events at that hour, so a daily cycle or a source less than a week old does not fail by itself. A weekend that is quieter than the weekdays still shows as a deviation. No events at that hour on an earlier day to compare with also fails, which includes a source's first day.
 
-| tstats count where index=<index> sourcetype=o365:graph:api source="AuditLogs.SignIns" earliest=-7d@h latest=@h by _time span=1h
-| stats sum(eval(if(_time>=relative_time(now(),"-1h@h"),count,0))) as current sum(eval(if(_time<relative_time(now(),"-1h@h"),count,0))) as prior
-| eval baseline=prior/167, deviation_pct=round(100*abs(current-baseline)/baseline,1)
-| where isnull(baseline) OR baseline=0 OR deviation_pct>30
+| tstats count where index=<index> sourcetype=o365:graph:api source="AuditLogs.SignIns" earliest=-170h by _time span=1h
+| eval hours_back=floor((now()-_time)/3600)
+| where hours_back%24=1
+| stats count as hours_compared sum(eval(if(hours_back=1,count,0))) as current sum(eval(if(hours_back>1,count,0))) as prior count(eval(hours_back>1)) as prior_days
+| eval baseline=prior/prior_days, deviation_pct=round(100*abs(current-baseline)/baseline,1)
+| where isnull(baseline) OR deviation_pct>30
 
 ------------------------------------------------------------------------
 
@@ -1940,10 +1942,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Assumes the Splunk Add-on for Microsoft Office 365 collects the sign-in logs. Reads the add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. AADSTS codes are the errors Microsoft Entra ID returns when a client secret is wrong or expired.
+BASIS: Assumes the Splunk Add-on for Microsoft Office 365 collects the sign-in logs. Reads the add-on's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. AADSTS codes are the errors Microsoft Entra ID returns when a client secret is wrong or expired. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_o365*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|\b401\b|token.{0,40}(expired|fail)"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|(?:status|code|error|occurred|response|http\S*)\W{1,4}401\b|\b401\W{1,4}(?:client error|unauthori[sz]ed)|token.{0,40}(expired|fail)"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -3250,10 +3252,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Google Cloud Platform's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. The subscription's state in Google Cloud is not visible to Splunk.
+BASIS: Reads the Splunk Add-on for Google Cloud Platform's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. The subscription's state in Google Cloud is not visible to Splunk. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_google*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)NOT_FOUND|resource not found|subscription.{0,80}(not found|does not exist|deleted)|\b404\b"))) as subscription_errors
+| stats count as log_events count(eval(match(_raw,"(?i)NOT_FOUND|resource not found|subscription.{0,80}(not found|does not exist|deleted)|(?:status|code|error|occurred|response|http\S*)\W{1,4}404\b|\b404\W{1,4}(?:client error|not found)"))) as subscription_errors
 | where log_events=0 OR subscription_errors>0
 
 ------------------------------------------------------------------------
@@ -3272,9 +3274,9 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Uses the index time of the newest event as the sign that messages are being pulled; the checkpoint itself is not searchable.
+BASIS: Uses the index time of the newest event as the sign that messages are being pulled; the subscription's acknowledgement state is held in Google Cloud and is not visible to Splunk. Matches every sourcetype under google:gcp:pubsub: because recent versions of the add-on are recalled to give audit and platform logs their own sourcetype there; this was not checked against the add-on's documentation.
 
-| tstats count max(_indextime) as last_indexed where index=<index> sourcetype=google:gcp:pubsub:message earliest=-24h
+| tstats count max(_indextime) as last_indexed where index=<index> sourcetype=google:gcp:pubsub:* earliest=-24h
 | eval minutes_idle=round((now()-last_indexed)/60,1)
 | where count=0 OR minutes_idle>15
 
@@ -3294,12 +3296,12 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lag is index time minus event time, measured on the events indexed in the window. The age of unacknowledged messages is a Google Cloud Monitoring metric and is not in Splunk unless you collect it.
+BASIS: Lag is index time minus event time, measured on the events indexed in the window. The age of unacknowledged messages is a Google Cloud Monitoring metric and is not in Splunk unless you collect it. Matches every sourcetype under google:gcp:pubsub: because recent versions of the add-on are recalled to give audit and platform logs their own sourcetype there; this was not checked against the add-on's documentation.
 
-index=<index> sourcetype=google:gcp:pubsub:message earliest=-24h _index_earliest=-15m
+index=<index> sourcetype=google:gcp:pubsub:* earliest=-24h _index_earliest=-15m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>10
+| where count=0 OR p95_lag_min>=10
 
 ------------------------------------------------------------------------
 
@@ -3317,10 +3319,10 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Google Cloud Platform's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Google Cloud Platform's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_google*" earliest=-30m
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|invalid_grant|PERMISSION_DENIED|UNAUTHENTICATED|Invalid JWT"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|\b40[13]\W{1,4}(?:client error|unauthori[sz]ed|forbidden)|invalid_grant|PERMISSION_DENIED|UNAUTHENTICATED|Invalid JWT"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -3364,11 +3366,11 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: HTTP Event Collector Errors and Token Activity Monitoring (plat-hec-token-activity) — https://adamliq.github.io/Splunk-spl-library/#entry/plat-hec-token-activity
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reply codes 1 to 4 are the token and authorisation failures in the HEC status code table: 1 token disabled (403), 2 token is required (401), 3 invalid authorization (401), 4 invalid token (403) (Troubleshoot HTTP Event Collector, Splunk Enterprise 10.6).
+BASIS: Reply codes 1 to 4 are the token and authorisation failures in the HEC status code table: 1 token disabled (403), 2 token is required (401), 3 invalid authorization (401), 4 invalid token (403) (Troubleshoot HTTP Event Collector, Splunk Enterprise 10.6). Codes 21 invalid token and 22 token disabled (both 400) are in the same table and are counted too.
 
 index=_internal sourcetype=splunkd component=HttpInputDataHandler "Failed processing http input" earliest=-15m
 | rex "reply=(?<reply>\d+)"
-| search reply IN (1,2,3,4)
+| search reply IN (1,2,3,4,21,22)
 | stats count as rejected_requests values(source_IP) as source_ips latest(_time) as last_seen by host reply
 
 ------------------------------------------------------------------------
@@ -3448,12 +3450,14 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: Daily Ingestion Volume, Average/Peak EPS, and Average Event Size (disc-ingestion-volume-eps) — https://adamliq.github.io/Splunk-spl-library/#entry/disc-ingestion-volume-eps
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Compares the last complete hour with the hourly average of the seven days before it. No events in those seven days to compare with also fails.
+BASIS: Compares the last complete hour with the average for the same hour of the day over the seven days before it, counting only the days that have events at that hour, so a daily cycle or a source less than a week old does not fail by itself. A weekend that is quieter than the weekdays still shows as a deviation. No events at that hour on an earlier day to compare with also fails, which includes a source's first day.
 
-| tstats count where index=<index> sourcetype=<sourcetype> earliest=-7d@h latest=@h by _time span=1h
-| stats sum(eval(if(_time>=relative_time(now(),"-1h@h"),count,0))) as current sum(eval(if(_time<relative_time(now(),"-1h@h"),count,0))) as prior
-| eval baseline=prior/167, deviation_pct=round(100*abs(current-baseline)/baseline,1)
-| where isnull(baseline) OR baseline=0 OR deviation_pct>40
+| tstats count where index=<index> sourcetype=<sourcetype> earliest=-170h by _time span=1h
+| eval hours_back=floor((now()-_time)/3600)
+| where hours_back%24=1
+| stats count as hours_compared sum(eval(if(hours_back=1,count,0))) as current sum(eval(if(hours_back>1,count,0))) as prior count(eval(hours_back>1)) as prior_days
+| eval baseline=prior/prior_days, deviation_pct=round(100*abs(current-baseline)/baseline,1)
+| where isnull(baseline) OR deviation_pct>40
 
 ------------------------------------------------------------------------
 
@@ -4568,9 +4572,9 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Rehydration is not a term splunkd logs: this searches the indexers' cache manager and bucket components for failed downloads, thaws and restores. The component names and terms are a best guess and need matching to what your version logs.
+BASIS: Rehydration is not a term splunkd logs: this searches the cache manager and remote storage log channels that the SmartStore troubleshooting documentation names (Troubleshoot SmartStore, Splunk Enterprise 10.6), and the bucket components, for failed downloads, thaws and restores. The search terms are a best guess and need matching to what your version logs.
 
-index=_internal sourcetype=splunkd (component=CacheManager OR component=BucketMover OR component=DatabaseDirectoryManager) (log_level=ERROR OR status=failed) (download OR localize OR thaw OR restore OR rehydrat*) earliest=-24h
+index=_internal sourcetype=splunkd (component=CacheManager OR component=StorageInterface OR component=S3Client OR component=GCSClient OR component=AzureStorageClient OR component=BucketMover OR component=DatabaseDirectoryManager) (log_level=ERROR OR status=failed) (download OR localize OR thaw OR restore OR rehydrat*) earliest=-24h
 | stats count as failures latest(_raw) as last_message by host component
 | where failures>0
 
@@ -4614,13 +4618,14 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists the nodes in an expected_k8s_nodes lookup that sent no container logs. <node_field> is the field your collector uses for the node name (k8s.node.name with the Splunk OpenTelemetry Collector).
+BASIS: Lists the nodes in an expected_k8s_nodes lookup that sent no container logs. <node_field> is the field your collector uses for the node name (k8s.node.name with the Splunk OpenTelemetry Collector). The events are searched first and the inventory appended, because a join subsearch stops at 60 seconds or 50,000 rows (join, Splunk Enterprise 10.6) and would then report nodes as missing.
 
-| inputlookup expected_k8s_nodes
-| where cluster="<cluster_name>"
-| fields node
-| join type=left node [ search index=<index> sourcetype=kube:container:* earliest=-30m | stats count by <node_field> | rename <node_field> as node ]
-| where isnull(count)
+index=<index> sourcetype=kube:container:* earliest=-30m
+| stats count by <node_field>
+| rename <node_field> as node
+| append [ | inputlookup expected_k8s_nodes | where cluster="<cluster_name>" | fields node | eval expected=1 ]
+| stats sum(count) as count max(expected) as expected by node
+| where expected=1 AND isnull(count)
 
 ------------------------------------------------------------------------
 
@@ -4685,13 +4690,15 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: RolloverSummary events in license_usage.log are the daily totals recorded for each peer, and the license usage report uses them (Splunk Enterprise 10.6). This adds the peers up for each pool. The field names b (bytes used), poolsz (the pool's quota) and slave (the peer) were not checked against documentation.
+BASIS: RolloverSummary events in license_usage.log are the daily totals recorded for each peer, and the license usage report uses them (Splunk Enterprise 10.6). This adds the peers up for each pool. The field names b (bytes used), poolsz (the pool's quota) and slave (the peer) were not checked against documentation. No RolloverSummary event since yesterday also fails: the license manager writes none for a day when it is down at midnight (About the Splunk Enterprise license usage report view, 10.6), and the search finds none when it cannot see the license manager's log. Usage and quota are compared in bytes. Where the event has effective_b, that is used instead of b: from 10.6 the license manager judges quotas on effective usage, which counts eligible Cisco data at half its size (iev_usage_accounting in server.conf, Splunk Enterprise 10.6).
 
 index=_internal source=*license_usage.log* type=RolloverSummary earliest=-1d@d
+| eval b=coalesce(effective_b,b)
 | stats latest(b) as b latest(poolsz) as poolsz by slave pool
 | stats sum(b) as b max(poolsz) as poolsz by pool
+| appendpipe [ stats count | where count=0 | eval pool="no RolloverSummary event found" | fields pool ]
 | eval used_gb=round(b/1024/1024/1024,2), quota_gb=round(poolsz/1024/1024/1024,2)
-| where used_gb>quota_gb
+| where isnull(b) OR b>poolsz
 
 ------------------------------------------------------------------------
 
@@ -4709,7 +4716,7 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts the warnings and errors splunkd's licensing components log, such as a peer that cannot reach the license manager. The component names are from memory and were not checked against documentation.
+BASIS: Counts the warnings and errors splunkd's licensing components log, such as a peer that cannot reach the license manager. The documentation names LMTracker and LicenseMgr (About license violations; noop, Splunk Enterprise 10.6); LM* also takes in other components whose names start with LM.
 
 index=_internal sourcetype=splunkd (component=LM* OR component=LicenseMgr) (log_level=ERROR OR log_level=WARN) earliest=-1h
 | stats count as problems latest(_raw) as last_message by host component
@@ -4813,10 +4820,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*splunk_ta_o365*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset|aborted)|name or service not known|max retries exceeded|\b50[234]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset|aborted)|name or service not known|max retries exceeded|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[234]\b|\b50[234]\W{1,4}(?:server error|bad gateway|service unavailable|gateway time-?out)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -4835,10 +4842,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. AADSTS codes are the errors Microsoft Entra ID returns when a client secret is wrong or expired.
+BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. AADSTS codes are the errors Microsoft Entra ID returns when a client secret is wrong or expired. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_o365*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|\b401\b|token.{0,40}(expired|fail)"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)AADSTS\d+|invalid_client|unauthorized_client|(?:status|code|error|occurred|response|http\S*)\W{1,4}401\b|\b401\W{1,4}(?:client error|unauthori[sz]ed)|token.{0,40}(expired|fail)"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -4857,10 +4864,10 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for Microsoft Office 365's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. Throttling is not counted where the word is a setting or a counter, such as throttled=0.
 
 index=_internal source="*splunk_ta_o365*" earliest=-1h
-| stats count as log_events count(eval(match(_raw,"(?i)\b429\b|too many requests|throttl"))) as throttled
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}429\b|\b429\W{1,4}client error|too many requests|throttl(?!\w*\s*[=:]\s*(?:\d|false\b))"))) as throttled
 | where log_events=0 OR throttled>=10
 
 ------------------------------------------------------------------------
@@ -4884,7 +4891,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=o365:management:activity earliest=-24h _index_earliest=-30m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>60
+| where count=0 OR p95_lag_min>=60
 
 ------------------------------------------------------------------------
 
@@ -4929,7 +4936,7 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Uses the index time of the newest event as the sign that the input's checkpoint is advancing; the checkpoint itself is not searchable.
+BASIS: Uses the index time of the newest event as the sign that the input's checkpoint is advancing; the checkpoint collection sits on the instance that runs the input, under a name and fields specific to each add-on, so index time is used instead.
 
 | tstats count max(_indextime) as last_indexed where index=<index> sourcetype=<sourcetype> earliest=-24h
 | eval minutes_idle=round((now()-last_indexed)/60,1)
@@ -4951,10 +4958,10 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the add-on's own log files in _internal; set <ta_log_file> to its log file name. No log lines in the window also fails.
+BASIS: Reads the add-on's own log files in _internal; set <ta_log_file> to its log file name. No log lines in the window also fails. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A throttle or rate limit is not counted where the word is a setting or a counter, such as throttled=0 or a rate limit header.
 
 index=_internal source="*<ta_log_file>*" earliest=-1h
-| stats count as log_events count(eval(match(_raw,"(?i)\b429\b|too many requests|rate.?limit|throttl"))) as throttled
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}429\b|\b429\W{1,4}client error|too many requests|rate.?limit(?!\W{0,3}(?:remaining|reset|limit|window|quota)\b)(?!\w*\s*[=:]\s*\d)|throttl(?!\w*\s*[=:]\s*(?:\d|false\b))"))) as throttled
 | where log_events=0 OR throttled>=5
 
 ------------------------------------------------------------------------
@@ -4978,7 +4985,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=<sourcetype> earliest=-24h _index_earliest=-30m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>15
+| where count=0 OR p95_lag_min>=15
 
 ------------------------------------------------------------------------
 
@@ -4996,10 +5003,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the add-on's own log files in _internal; set <ta_log_file> to its log file name. No log lines in the window also fails.
+BASIS: Reads the add-on's own log files in _internal; set <ta_log_file> to its log file name. No log lines in the window also fails. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*<ta_log_file>*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|unauthori[sz]ed|forbidden|invalid.?(token|credential|client|grant)|authentication fail"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|\b40[13]\W{1,4}client error|unauthori[sz]ed|forbidden|invalid.?(token|credential|client|grant)|authentication fail"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -5018,9 +5025,9 @@ LOOKBACK WINDOW: Per schedule
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Splunk Enterprise Security runs asset and identity merging through its identity_manager modular input. This fails when _internal holds no log lines that mention it, or holds errors. Where the input logs was not checked against documentation.
+BASIS: Splunk Enterprise Security merges asset and identity data with its identity_manager modular input, which logs to identity_manager.log (Log files in Splunk Enterprise Security, 8.7). This fails when that log has no lines in the window, or has lines with ERROR or a traceback.
 
-index=_internal (source="*identity_manager*" OR identity_manager) earliest=-<lookback>
+index=_internal source=*identity_manager.log* earliest=-<lookback>
 | stats count as log_events count(eval(match(_raw,"(?i)\berror\b|traceback"))) as errors
 | where log_events=0 OR errors>0
 
@@ -5533,14 +5540,14 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Uses the catalogue's expected_input_hosts lookup and assumes it has criticality and expected_interval_seconds columns.
+BASIS: Uses the catalogue's expected_input_hosts lookup and its expected_interval_minutes column, as TC-MH-004 does, and assumes the lookup also has a criticality column. The subsearch keeps the critical hosts only, so that the other hosts do not use up the 50,000 rows a join reads from it (join, Splunk Enterprise 10.6).
 
 | inputlookup expected_input_hosts
 | where lifecycle_status="active" AND criticality="critical"
 | rename expected_host as host
-| join type=left host [ | tstats max(_time) as last_event where index=* earliest=-24h by host ]
-| eval age=now()-last_event
-| where isnull(last_event) OR age>expected_interval_seconds
+| join type=left host [ | tstats max(_time) as last_event where index=* earliest=-24h by host | lookup expected_input_hosts expected_host AS host OUTPUT criticality | where criticality="critical" | fields host last_event ]
+| eval age_seconds=now()-last_event
+| where isnull(last_event) OR age_seconds>(expected_interval_minutes*60)
 
 ------------------------------------------------------------------------
 
@@ -5587,12 +5594,12 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: Data Freshness Check by Sourcetype (disc-first-last-event-time) — https://adamliq.github.io/Splunk-spl-library/#entry/disc-first-last-event-time
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Age of the newest event from each device in an expected_network_devices lookup, by event time.
+BASIS: Age of the newest event from each device in an expected_network_devices lookup, by event time. Names are compared in lower case, because join matches values case-sensitively (join, Splunk Enterprise 10.6).
 
 | inputlookup expected_network_devices
 | where status="active"
-| rename device_name as host
-| join type=left host [ | tstats max(_time) as last_event where index=<index> earliest=-24h by host ]
+| eval host=lower(device_name)
+| join type=left host [ | tstats max(_time) as last_event where index=<index> earliest=-24h by host | eval host=lower(host) | stats max(last_event) as last_event by host ]
 | eval age_min=round((now()-last_event)/60,1)
 | where isnull(last_event) OR age_min>15
 
@@ -5663,13 +5670,14 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists the nodes in an expected_k8s_nodes lookup that sent no container logs. <node_field> is the field your collector uses for the node name.
+BASIS: Lists the nodes in an expected_k8s_nodes lookup that sent no container logs. <node_field> is the field your collector uses for the node name. The events are searched first and the inventory appended, because a join subsearch stops at 60 seconds or 50,000 rows (join, Splunk Enterprise 10.6) and would then report nodes as missing.
 
-| inputlookup expected_k8s_nodes
-| where cluster="<cluster_name>"
-| fields node
-| join type=left node [ search index=<index> sourcetype=kube:container:* earliest=-30m | stats count by <node_field> | rename <node_field> as node ]
-| where isnull(count)
+index=<index> sourcetype=kube:container:* earliest=-30m
+| stats count by <node_field>
+| rename <node_field> as node
+| append [ | inputlookup expected_k8s_nodes | where cluster="<cluster_name>" | fields node | eval expected=1 ]
+| stats sum(count) as count max(expected) as expected by node
+| where expected=1 AND isnull(count)
 
 ------------------------------------------------------------------------
 
@@ -5709,10 +5717,10 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the log collector's own container log, if you index it, for the errors the cluster API returns to a service account whose token is not accepted. No collector log lines in the window also fails.
+BASIS: Reads the log collector's own container log, if you index it, for the errors the cluster API returns to a service account whose token is not accepted. No collector log lines in the window also fails. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=<index> sourcetype=<collector_log_sourcetype> earliest=-24h
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|unauthorized|forbidden|token.{0,40}(expired|invalid)"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|unauthorized|forbidden|token.{0,40}(expired|invalid)"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -6279,13 +6287,13 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Takes the enabled raw TCP inputs from REST, as the catalogue's Raw TCP Input Enabled check does, and assumes the default source value tcp:<port>. REST reaches the search head and its search peers only.
+BASIS: Takes the enabled raw TCP inputs from REST, as the catalogue's Raw TCP Input Enabled check does. Events from a raw TCP input carry the source tcp:<port>, also when the stanza names a remote server (inputs.conf, Splunk Enterprise 10.6), so the port is taken from the end of the stanza name; an input that sets its own source is not matched. The same port on several instances is judged as one, by its source. REST reaches the search head and its search peers only. Only tcp: sources are read from the index, so that its other sources do not use up the 50,000 rows a join reads from its subsearch (join, Splunk Enterprise 10.6).
 
 | rest /services/data/inputs/tcp/raw splunk_server=* count=0
 | search disabled=0
-| eval source="tcp:".title
-| fields splunk_server source
-| join type=left source [ | tstats max(_time) as last_event where index=<raw_tcp_index> earliest=-24h by source ]
+| eval source="tcp:".replace(title,"^.*:","")
+| fields splunk_server title source
+| join type=left source [ | tstats max(_time) as last_event where index=<raw_tcp_index> source=tcp:* earliest=-24h by source ]
 | eval minutes_silent=round((now()-last_event)/60,1)
 | where isnull(last_event) OR minutes_silent > <max_silent_minutes>
 
@@ -6463,12 +6471,15 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: Daily Ingestion Volume, Average/Peak EPS, and Average Event Size (disc-ingestion-volume-eps) — https://adamliq.github.io/Splunk-spl-library/#entry/disc-ingestion-volume-eps
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Compares the last complete hour with the hourly average of the seven days before it. No events in those seven days to compare with also fails. One row for each sourcetype outside the tolerance.
+BASIS: Compares the last complete hour with the average for the same hour of the day over the seven days before it, counting only the days that have events at that hour, so a daily cycle or a source less than a week old does not fail by itself. A weekend that is quieter than the weekdays still shows as a deviation. No events at that hour on an earlier day to compare with also fails, which includes a source's first day. One row for each sourcetype outside the tolerance.
 
-| tstats count where index=<index> earliest=-7d@h latest=@h by sourcetype _time span=1h
-| stats sum(eval(if(_time>=relative_time(now(),"-1h@h"),count,0))) as current sum(eval(if(_time<relative_time(now(),"-1h@h"),count,0))) as prior by sourcetype
-| eval baseline=prior/167, deviation_pct=round(100*abs(current-baseline)/baseline,1)
-| where isnull(baseline) OR baseline=0 OR deviation_pct > <tolerance_pct>
+| tstats count where index=<index> earliest=-170h by sourcetype _time span=1h
+| eval hours_back=floor((now()-_time)/3600)
+| where hours_back%24=1
+| stats sum(eval(if(hours_back=1,count,0))) as current sum(eval(if(hours_back>1,count,0))) as prior count(eval(hours_back>1)) as prior_days by sourcetype
+| appendpipe [ stats count | where count=0 | eval sourcetype="no events at this hour in seven days" ]
+| eval baseline=prior/prior_days, deviation_pct=round(100*abs(current-baseline)/baseline,1)
+| where isnull(baseline) OR deviation_pct > <tolerance_pct>
 
 ------------------------------------------------------------------------
 
@@ -6513,12 +6524,12 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists the devices in an expected_snmp_targets lookup that returned no poll results, assuming the input sets host to the polled device.
+BASIS: Lists the devices in an expected_snmp_targets lookup that returned no poll results, assuming the input sets host to the polled device. Names are compared in lower case, because join matches values case-sensitively (join, Splunk Enterprise 10.6).
 
 | inputlookup expected_snmp_targets
 | where status="active"
-| rename target as host
-| join type=left host [ | tstats count where index=<index> sourcetype=<snmp_sourcetype> earliest=-15m by host ]
+| eval host=lower(target)
+| join type=left host [ | tstats count where index=<index> sourcetype=<snmp_sourcetype> earliest=-15m by host | eval host=lower(host) | stats sum(count) as count by host ]
 | where isnull(count)
 
 ------------------------------------------------------------------------
@@ -6537,10 +6548,10 @@ LOOKBACK WINDOW: Per schedule
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Looks for SNMPv3 security errors in what the input writes to standard error. A wrong SNMPv1 or v2c community string gives no error, only a timeout, so pair this with the reachability check.
+BASIS: Looks for SNMPv3 security errors in what the input writes to standard error. A wrong SNMPv1 or v2c community string gives no error, only a timeout, so pair this with the reachability check. The wording covers net-snmp and pysnmp error texts from memory; neither was checked against documentation.
 
 index=_internal sourcetype=splunkd component=ExecProcessor snmp earliest=-<lookback>
-| stats count(eval(match(_raw,"(?i)wrong ?digest|unknown ?user ?name|unsupported ?security ?level|decryption ?error|authorization ?error|authentication fail"))) as auth_errors
+| stats count(eval(match(_raw,"(?i)wrong ?(snmp pdu )?digest|unknown ?(usm )?user|unsupported ?(snmp )?sec(urity)? ?level|decryption ?error|ciphertext is broken|authenticator mismatched|authorization ?error|authentication (method )?fail"))) as auth_errors
 | where auth_errors>0
 
 ------------------------------------------------------------------------
@@ -7429,7 +7440,7 @@ SPL PROVENANCE: GENERATED-TEMPLATE
 BASIS: Lists accelerated data models whose summary reports an error on its latest run. Run it on the search head. The summary.* fields are described in the REST API reference for the summarization endpoint (Splunk Enterprise 10.6).
 
 | rest /services/admin/summarization by_tstats=t splunk_server=local count=0
-| search summary.last_error=*
+| where len('summary.last_error')>0
 | table title eai:acl.app summary.last_error summary.last_sid summary.mod_time
 
 ------------------------------------------------------------------------
@@ -7448,12 +7459,12 @@ LOOKBACK WINDOW: Current configuration
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists accelerated data models whose summary is below a completion level, or whose latest summarised event is older than a limit. Run it on the search head. The summary.* fields are described in the REST API reference for the summarization endpoint (Splunk Enterprise 10.6).
+BASIS: Lists accelerated data models whose summary is below a completion level, or whose latest summary creation search started longer ago than a limit. Run it on the search head. summary.complete and summary.latest_dispatch_time are described in the REST API reference for the summarization endpoint (Splunk Enterprise 10.6). summary.latest_time is not used: it is the time of the newest summarised event, which is old for a data model that receives few events.
 
 | rest /services/admin/summarization by_tstats=t splunk_server=local count=0
-| eval complete_pct=round('summary.complete'*100,1), minutes_behind=round((now()-'summary.latest_time')/60,1)
-| where complete_pct < <min_complete_pct> OR minutes_behind > <max_minutes_behind>
-| table title eai:acl.app complete_pct minutes_behind summary.is_inprogress summary.last_error
+| eval complete_pct=round('summary.complete'*100,1), minutes_since_build=round((now()-'summary.latest_dispatch_time')/60,1)
+| where complete_pct < <min_complete_pct> OR minutes_since_build > <max_minutes_since_build>
+| table title eai:acl.app complete_pct minutes_since_build summary.is_inprogress summary.last_error
 
 ------------------------------------------------------------------------
 
@@ -7471,10 +7482,10 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts requests to the KV store endpoints that splunkd answered with 429 or 503. Persistent means in at least three of the last four 15-minute intervals. Which status the platform returns when it limits KV store requests was not confirmed in documentation.
+BASIS: Counts requests to the KV store endpoints that splunkd answered with 429 or 503. Persistent means in at least three of the four 15-minute intervals of the last hour, counted from the start of the search window. Which status the platform returns when it limits KV store requests was not confirmed in documentation.
 
 index=_internal sourcetype=splunkd_access uri="*/storage/collections/*" (status=429 OR status=503) earliest=-1h
-| bin _time span=15m
+| bin _time span=15m aligntime=earliest
 | stats count as limited_requests by _time host
 | stats count as intervals sum(limited_requests) as limited_requests by host
 | where intervals>=3
@@ -7500,10 +7511,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for ServiceNow's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. It does not measure the response time.
+BASIS: Reads the Splunk Add-on for ServiceNow's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*snow* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once. It does not measure the response time. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*splunk_ta_snow*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset|aborted)|name or service not known|max retries exceeded|\b50[234]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset|aborted)|name or service not known|max retries exceeded|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[234]\b|\b50[234]\W{1,4}(?:server error|bad gateway|service unavailable|gateway time-?out)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -7522,10 +7533,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for ServiceNow's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for ServiceNow's own log files in _internal; the source pattern is the add-on's usual log file prefix, a narrower form of the source=*snow* search in the add-on troubleshooting documentation (Troubleshooting, Splunk Supported Add-ons); use the documented pattern if this one finds no log lines. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*splunk_ta_snow*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)\b(401|403)\b|unauthori[sz]ed|User Not Authenticated|invalid.?(grant|client|token)|access_denied"))) as auth_errors
+| stats count as log_events count(eval(match(_raw,"(?i)(?:status|code|error|occurred|response|http\S*)\W{1,4}40[13]\b|\b40[13]\W{1,4}(?:client error|forbidden)|unauthori[sz]ed|User Not Authenticated|invalid.?(grant|client|token)|access_denied"))) as auth_errors
 | where log_events=0 OR auth_errors>0
 
 ------------------------------------------------------------------------
@@ -7571,7 +7582,7 @@ BASIS: Lag is index time minus event time, measured on the events indexed in the
 index=<index> sourcetype=snow:* earliest=-24h _index_earliest=-30m
 | eval lag_min=(_indextime-_time)/60
 | stats count perc95(lag_min) as p95_lag_min
-| where count=0 OR p95_lag_min>15
+| where count=0 OR p95_lag_min>=15
 
 ------------------------------------------------------------------------
 
@@ -8055,7 +8066,7 @@ LOOKBACK WINDOW: Current inventory
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Applies two of the three critical thresholds documented for CMC Alert - Bucket size and range: 10% of an index's buckets quarantined, and more than 50% of its warm and cold buckets under half the 750 MB maximum (Use the Alerts dashboard, Splunk Cloud Platform 10.6). It is not the alert's own search. Quarantined buckets are recognised by hot_quar in the bucket path, which was not checked against documentation, and a bucket evicted from the SmartStore cache reports a small size on disk.
+BASIS: Applies two of the three critical thresholds documented for CMC Alert - Bucket size and range: 10% of an index's buckets quarantined, and more than 50% of its warm and cold buckets under half the 750 MB maximum (Use the Alerts dashboard, Splunk Cloud Platform 10.6). It is not the alert's own search. Quarantined buckets are recognised by hot_quar in the bucket path, which was not checked against documentation and is thought to mark them only while they are hot. For SmartStore indexes dbinspect reads each bucket's size from its manifest by default, so a bucket that has left the local cache still reports its true size (dbinspect, Splunk Enterprise 10.6). dbinspect reports the buckets in the search's time range, so run it over the period you want judged.
 
 | dbinspect index=*
 | eval rolled=if(state="warm" OR state="cold",1,0), small=if(rolled=1 AND sizeOnDiskMB<375,1,0), quarantined=if(match(path,"hot_quar"),1,0)
@@ -8079,12 +8090,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Cache activity transfer' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when bucket download size is higher than 10% of total disk space on all indexers (Use the Alerts dashboard, Splunk Cloud Platform 10.6).
+BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Cache activity transfer' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when bucket download size is higher than 10% of total disk space on all indexers (Use the Alerts dashboard, Splunk Cloud Platform 10.6). A window in which no run reports a result count, as when every run was skipped, also fails: the alert was not evaluated.
 
 index=_internal sourcetype=scheduler savedsearch_name="CMC Alert - Cache activity transfer" earliest=-24h
 | stats count as runs max(result_count) as max_results latest(_time) as last_run by savedsearch_name
 | appendpipe [ stats count | where count=0 | eval savedsearch_name="no run of this alert found", runs=0 ]
-| where runs=0 OR max_results>0
+| where runs=0 OR isnull(max_results) OR max_results>0
 
 ------------------------------------------------------------------------
 
@@ -8108,7 +8119,7 @@ index=_internal source=*metrics.log group=tcpin_connections fwdType=full earlies
 | stats latest(version) as version by hostname
 | eval release=replace(version,"^(\d+\.\d+).*","\1")
 | lookup splunk_support_end_dates release OUTPUT end_of_support
-| eval days_left=round((strptime(end_of_support,"%Y-%m-%d")-now())/86400,0)
+| eval days_left=floor((strptime(end_of_support,"%Y-%m-%d")-now())/86400)
 | where isnull(days_left) OR days_left<15
 
 ------------------------------------------------------------------------
@@ -8152,7 +8163,7 @@ SPL PROVENANCE: GENERATED-TEMPLATE
 BASIS: Uses the Cloud Monitoring Console's storage summary events and the two fields the documentation gives for used and licensed searchable storage (Update required for CMC custom dashboards and reports, Splunk Cloud Platform 10.6). No summary events in the window also fails.
 
 (index=summary OR index=_cmc_summary) source="splunk-storage-summary" earliest=-24h
-| stats max(rawSizeGBCustomer) as used_gb latest(activeStorageLicenseGB) as entitlement_gb
+| stats count as summary_events max(rawSizeGBCustomer) as used_gb latest(activeStorageLicenseGB) as entitlement_gb
 | eval used_pct=round(100*used_gb/entitlement_gb,1)
 | where isnull(used_pct) OR used_pct > <storage_threshold_pct>
 
@@ -8172,10 +8183,10 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Uses the Cloud Monitoring Console's storage summary events and the two fields the documentation gives for used and licensed searchable storage. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6).
+BASIS: Uses the Cloud Monitoring Console's storage summary events and the two fields the documentation gives for used and licensed searchable storage. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6). No summary events in the window also fails.
 
 (index=summary OR index=_cmc_summary) source="splunk-storage-summary" earliest=-24h
-| stats max(rawSizeGBCustomer) as used_gb latest(activeStorageLicenseGB) as entitlement_gb
+| stats count as summary_events max(rawSizeGBCustomer) as used_gb latest(activeStorageLicenseGB) as entitlement_gb
 | eval used_pct=round(100*used_gb/entitlement_gb,1)
 | where isnull(used_pct) OR used_pct>80
 
@@ -8195,12 +8206,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - S3 scanned volume exceeds the specified threshold of the entitlement value' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert covers the Federated Search for Amazon S3 data scan entitlement (Use the Alerts dashboard, Splunk Cloud Platform 10.6).
+BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - S3 scanned volume exceeds the specified threshold of the entitlement value' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert covers the Federated Search for Amazon S3 data scan entitlement (Use the Alerts dashboard, Splunk Cloud Platform 10.6). A window in which no run reports a result count, as when every run was skipped, also fails: the alert was not evaluated.
 
 index=_internal sourcetype=scheduler savedsearch_name="CMC Alert - S3 scanned volume exceeds the specified threshold of the entitlement value" earliest=-24h
 | stats count as runs max(result_count) as max_results latest(_time) as last_run by savedsearch_name
 | appendpipe [ stats count | where count=0 | eval savedsearch_name="no run of this alert found", runs=0 ]
-| where runs=0 OR max_results>0
+| where runs=0 OR isnull(max_results) OR max_results>0
 
 ------------------------------------------------------------------------
 
@@ -8218,12 +8229,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering, and no run in the window also fails because CMC alerts are not enabled by default. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6). If your console no longer has it, use TC-CMC-007. The scheduler log's field names were not checked against documentation.
+BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering, and no run in the window also fails because CMC alerts are not enabled by default. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6). If your console no longer has it, use TC-CMC-007. The scheduler log's field names were not checked against documentation. A window in which no run reports a result count, as when every run was skipped, also fails: the alert was not evaluated.
 
 index=_internal sourcetype=scheduler savedsearch_name="CMC Alert*S3 scanned volume exceeds 80%*" earliest=-24h
 | stats count as runs max(result_count) as max_results latest(_time) as last_run by savedsearch_name
 | appendpipe [ stats count | where count=0 | eval savedsearch_name="no run of this alert found", runs=0 ]
-| where runs=0 OR max_results>0
+| where runs=0 OR isnull(max_results) OR max_results>0
 
 ------------------------------------------------------------------------
 
@@ -8241,10 +8252,10 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: CMC Alert - New Data in Index Specified as lastchanceindex runs daily and triggers on new data in that index in the last 24 hours. <last_chance_index> is the index your deployment names as its last chance index.
+BASIS: CMC Alert - New Data in Index Specified as lastchanceindex runs daily and triggers on new data in that index in the last 24 hours. <last_chance_index> is the index your deployment names as its last chance index. New is judged by when the data was indexed, because data in this index often carries wrong timestamps: events dated in the last 30 days, or up to a day ahead, are read, and events is their number.
 
-| tstats count where index=<last_chance_index> earliest=-24h by host sourcetype source
-| where count>0
+| tstats count as events max(_indextime) as last_indexed where index=<last_chance_index> earliest=-30d latest=+1d by host sourcetype source
+| where last_indexed>=relative_time(now(),"-24h")
 
 ------------------------------------------------------------------------
 
@@ -8262,10 +8273,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Sums yesterday's license usage events, the data the Ingest dashboard uses when it splits usage. b is the bytes in each usage event; that field name was not checked against documentation. No usage events also fails.
+BASIS: Sums the license usage events of the previous day in UTC, the day the console measures (Monitor current usage of your ingestion-based subscription, Splunk Cloud Platform 10.6). b is the bytes in each usage event (Integrated Enterprise Value for Cisco data, Splunk Enterprise 10.6); where an event has licensed_weight, its bytes are counted at that weight, which is half for eligible Cisco data (iev_usage_accounting in server.conf, Splunk Enterprise 10.6). The sum of single events can differ a little from the license manager's own daily total. No usage events also fails.
 
-index=_internal source=*license_usage.log* type=Usage earliest=-1d@d latest=@d
-| stats count as usage_events sum(b) as bytes
+index=_internal source=*license_usage.log* type=Usage earliest=-2d@d
+| eval utc_day=floor(_time/86400)
+| where utc_day=floor(now()/86400)-1
+| stats count as usage_events sum(eval(b*coalesce(licensed_weight,1))) as bytes
 | eval ingest_gb=round(bytes/1024/1024/1024,2)
 | where usage_events=0 OR ingest_gb > <ingest_threshold_gb>
 
@@ -8285,10 +8298,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Sums yesterday's license usage events and compares them with the ingest entitlement. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6).
+BASIS: Sums the license usage events of the previous day in UTC, weighted as in TC-CMC-010, and compares them with the ingest entitlement. The fixed 80% alert looks like one of the alerts whose threshold cannot be changed, which the Cloud Monitoring Console deprecated in version 4.0.0 in favour of alerts with a threshold you set (Use the Alerts dashboard, Splunk Cloud Platform 10.6). No usage events also fails.
 
-index=_internal source=*license_usage.log* type=Usage earliest=-1d@d latest=@d
-| stats count as usage_events sum(b) as bytes
+index=_internal source=*license_usage.log* type=Usage earliest=-2d@d
+| eval utc_day=floor(_time/86400)
+| where utc_day=floor(now()/86400)-1
+| stats count as usage_events sum(eval(b*coalesce(licensed_weight,1))) as bytes
 | eval used_pct=round(100*bytes/1024/1024/1024/<ingest_entitlement_gb>,1)
 | where usage_events=0 OR used_pct>80
 
@@ -8308,12 +8323,12 @@ LOOKBACK WINDOW: 7 days
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Ingest Processor weekly processed volume exceeds license limit' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when weekly usage exceeds 100% of the license limit (Use the Ingest Processor dashboard, Splunk Cloud Platform 10.6).
+BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Ingest Processor weekly processed volume exceeds license limit' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when weekly usage exceeds 100% of the license limit (Use the Ingest Processor dashboard, Splunk Cloud Platform 10.6). A window in which no run reports a result count, as when every run was skipped, also fails: the alert was not evaluated.
 
 index=_internal sourcetype=scheduler savedsearch_name="CMC Alert - Ingest Processor weekly processed volume exceeds license limit" earliest=-7d
 | stats count as runs max(result_count) as max_results latest(_time) as last_run by savedsearch_name
 | appendpipe [ stats count | where count=0 | eval savedsearch_name="no run of this alert found", runs=0 ]
-| where runs=0 OR max_results>0
+| where runs=0 OR isnull(max_results) OR max_results>0
 
 ------------------------------------------------------------------------
 
@@ -8331,12 +8346,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Ingest Processor daily processed volume is approaching license limit' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when daily usage exceeds 80% of the license limit (Use the Ingest Processor dashboard, Splunk Cloud Platform 10.6).
+BASIS: Reads the scheduler's record of the alert's own runs: a run that returned results is taken as the alert triggering. CMC alerts are not enabled by default, so no run in the window also fails; enable 'CMC Alert - Ingest Processor daily processed volume is approaching license limit' in the Cloud Monitoring Console. The scheduler log's field names were not checked against documentation. The alert triggers when daily usage exceeds 80% of the license limit (Use the Ingest Processor dashboard, Splunk Cloud Platform 10.6). A window in which no run reports a result count, as when every run was skipped, also fails: the alert was not evaluated.
 
 index=_internal sourcetype=scheduler savedsearch_name="CMC Alert - Ingest Processor daily processed volume is approaching license limit" earliest=-24h
 | stats count as runs max(result_count) as max_results latest(_time) as last_run by savedsearch_name
 | appendpipe [ stats count | where count=0 | eval savedsearch_name="no run of this alert found", runs=0 ]
-| where runs=0 OR max_results>0
+| where runs=0 OR isnull(max_results) OR max_results>0
 
 ------------------------------------------------------------------------
 
@@ -8354,10 +8369,12 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Sums yesterday's license usage events and compares them with the ingest entitlement. The Cloud Monitoring Console also has a default alert for ingest usage over the entitlement. No usage events also fails.
+BASIS: Sums the license usage events of the previous day in UTC, weighted as in TC-CMC-010, and compares them with the ingest entitlement. The Cloud Monitoring Console also has a default alert for ingest usage over the entitlement. No usage events also fails.
 
-index=_internal source=*license_usage.log* type=Usage earliest=-1d@d latest=@d
-| stats count as usage_events sum(b) as bytes
+index=_internal source=*license_usage.log* type=Usage earliest=-2d@d
+| eval utc_day=floor(_time/86400)
+| where utc_day=floor(now()/86400)-1
+| stats count as usage_events sum(eval(b*coalesce(licensed_weight,1))) as bytes
 | eval ingest_gb=round(bytes/1024/1024/1024,2)
 | where usage_events=0 OR ingest_gb > <ingest_entitlement_gb>
 
@@ -8789,10 +8806,10 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Follows this catalogue's other Ingest Processor checks, which read pipeline telemetry from <ingest_processor_telemetry_index>. Persistent means the error rate is over the limit in at least three of the last four 15-minute intervals; records_failed is a placeholder field name.
+BASIS: Follows this catalogue's other Ingest Processor checks, which read pipeline telemetry from <ingest_processor_telemetry_index>. Persistent means the error rate is over the limit in at least three of the four 15-minute intervals of the last hour, counted from the start of the search window; records_failed is a placeholder field name.
 
 index=<ingest_processor_telemetry_index> pipeline_id=<pipeline_id> earliest=-1h
-| bin _time span=15m
+| bin _time span=15m aligntime=earliest
 | stats sum(records_failed) as failed sum(records_received) as received by _time pipeline_id
 | eval error_pct=round(100*failed/received,3)
 | where error_pct > <max_error_pct>
@@ -11132,13 +11149,15 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Uses the catalogue's expected_syslog_servers lookup and the indexers' record of forwarder connections: a syslog server whose forwarder has not connected, or has sent no data, in 30 minutes is listed.
+BASIS: Uses the catalogue's expected_syslog_servers lookup and the indexers' record of forwarder connections: a syslog server whose forwarder has not connected, or has sent no data, in 30 minutes is listed. The connections are searched first and the lookup added to them, because a join subsearch stops at 60 seconds or 50,000 rows (join, Splunk Enterprise 10.6) and would then list servers that are connected. Names are compared in lower case.
 
-| inputlookup expected_syslog_servers
-| where status="active"
-| rename server as host
-| join type=left host [ search index=_internal source=*metrics.log group=tcpin_connections earliest=-30m | stats max(_time) as last_connection sum(kb) as kb by hostname | rename hostname as host ]
-| where isnull(last_connection) OR kb=0
+index=_internal source=*metrics.log group=tcpin_connections earliest=-30m
+| stats max(_time) as last_connection sum(kb) as kb by hostname
+| rename hostname as host
+| inputlookup append=true expected_syslog_servers
+| eval host=lower(coalesce(server,host))
+| stats max(last_connection) as last_connection sum(kb) as kb max(eval(if(status="active",1,0))) as expected by host
+| where expected=1 AND (isnull(last_connection) OR kb=0)
 
 ------------------------------------------------------------------------
 
@@ -11788,13 +11807,13 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Splunk does not record when a certificate expires: assumes a scripted input reports each certificate's end date in a not_after field. Adjust the time format to match.
+BASIS: splunkd logs the validity dates of the certificates on its forwarder-to-indexer channel (CertificateData events in _internal with a notValidAfter field; logCertificateData in inputs.conf, Splunk Enterprise 10.6). Whether that covers a certificate on a raw TLS syslog port was not confirmed, so this assumes a scripted input reports each certificate's end date in a not_after field. Adjust the time format to match.
 
 index=<certificate_telemetry_index> earliest=-24h
 | stats latest(not_after) as not_after by host certificate_path
 | appendpipe [ stats count | where count=0 | eval certificate_path="no certificate telemetry received" ]
-| eval days_left=round((strptime(not_after,"%Y-%m-%dT%H:%M:%S")-now())/86400,0)
-| where isnull(days_left) OR days_left<30
+| eval days_left=ceiling((strptime(not_after,"%Y-%m-%dT%H:%M:%S")-now())/86400)
+| where isnull(days_left) OR days_left<=30
 
 ------------------------------------------------------------------------
 
@@ -11812,11 +11831,11 @@ LOOKBACK WINDOW: 5 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Takes connections to port 6514 recorded in the receiver's metrics.log as the sign that it is listening; that raw TCP connections are recorded there was not checked against documentation. Applies when Splunk itself listens on the port, and it also fails when no sender is connected.
+BASIS: Takes connections to port 6514 recorded in the receiver's metrics.log as the sign that it is listening; that raw TCP connections are recorded there was not checked against documentation. Applies when Splunk itself listens on the port, and it also fails when no sender is connected. Set <receiver_host> to one receiver and run it for each, so that a receiver that has stopped is not hidden by one that still answers.
 
-index=_internal source=*metrics.log group=tcpin_connections destPort=6514 earliest=-5m
-| stats count as connection_samples dc(sourceIp) as senders by host
-| appendpipe [ stats count | where count=0 | eval host="<receiver_host>", connection_samples=0 ]
+index=_internal source=*metrics.log host=<receiver_host> group=tcpin_connections destPort=6514 earliest=-5m
+| stats count as connection_samples dc(sourceIp) as senders
+| eval host="<receiver_host>"
 | where connection_samples=0
 
 ------------------------------------------------------------------------
@@ -11858,12 +11877,12 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists senders connected to port 6514 that are not in the catalogue's expected_syslog_sources lookup. It checks addresses, not client certificates. That raw TCP connections are recorded in metrics.log under tcpin_connections was not checked against documentation.
+BASIS: Lists senders connected to port 6514 that are not in the catalogue's expected_syslog_sources lookup, or are in it but not active, as TC-SSF-005 does. It checks addresses, not client certificates. That raw TCP connections are recorded in metrics.log under tcpin_connections was not checked against documentation.
 
 index=_internal source=*metrics.log group=tcpin_connections destPort=6514 earliest=-1h
 | stats count as connection_samples latest(_time) as last_seen by sourceIp host
-| lookup expected_syslog_sources source_ip AS sourceIp OUTPUT expected_source_id
-| where isnull(expected_source_id)
+| lookup expected_syslog_sources source_ip AS sourceIp OUTPUT source_ip AS expected_source status
+| where isnull(expected_source) OR status!="active"
 
 ------------------------------------------------------------------------
 
@@ -11948,7 +11967,7 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Assumes the input sets host to the sender's IP address (connection_host = ip). Hosts recorded by name are listed as unexpected.
+BASIS: Assumes the input sets host to the sender's IP address (connection_host = ip) and that nothing rewrites it. With the syslog sourcetype, Splunk takes host from the name in the syslog header (the syslog-host transform shown in Override source types on a per-event basis, Splunk Enterprise 10.6), and every sender is then listed as unexpected. Hosts recorded by name are listed as unexpected.
 
 | tstats count where index=<index> sourcetype=<sourcetype> earliest=-30m by host
 | where NOT (cidrmatch("<expected_cidr_1>",host) OR cidrmatch("<expected_cidr_2>",host))
@@ -11988,14 +12007,12 @@ LOOKBACK WINDOW: 1 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts events left with the generic syslog sourcetype as not parsed. List every catch-all sourcetype your syslog inputs can assign.
+BASIS: Counts events left with the generic syslog sourcetype as not parsed. List every catch-all sourcetype your syslog inputs can assign. No events in the hour also fails.
 
 | tstats count where index=<index> earliest=-1h by sourcetype
-| eventstats sum(count) as total
-| search sourcetype IN ("syslog","<unparsed_sourcetype>")
-| stats sum(count) as unparsed max(total) as total
+| stats count as sourcetypes sum(count) as total sum(eval(if(in(sourcetype,"syslog","<unparsed_sourcetype>"),count,0))) as unparsed
 | eval parsing_rate=round(100*(total-unparsed)/total,2)
-| where parsing_rate<=99
+| where isnull(parsing_rate) OR parsing_rate<=99
 
 ------------------------------------------------------------------------
 
@@ -12455,13 +12472,13 @@ LOOKBACK WINDOW: 30 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists the host and sourcetype pairs in an expected_uf_stanzas lookup that produced no events. A stanza is matched by its sourcetype because a monitor path can cover many files.
+BASIS: Lists the host and sourcetype pairs in an expected_uf_stanzas lookup that produced no events. A stanza is matched by its sourcetype because a monitor path can cover many files. The events are counted first and the lookup added to them, because a join reads at most 50,000 rows from its subsearch (join, Splunk Enterprise 10.6), fewer than the host and sourcetype pairs of a large estate. Names are compared in lower case.
 
-| inputlookup expected_uf_stanzas
-| where status="active"
-| rename expected_host as host expected_sourcetype as sourcetype
-| join type=left host sourcetype [ | tstats count where index=* earliest=-30m by host sourcetype ]
-| where isnull(count)
+| tstats count where index=* earliest=-30m by host sourcetype
+| inputlookup append=true expected_uf_stanzas
+| eval host=lower(coalesce(expected_host,host)), sourcetype=lower(coalesce(expected_sourcetype,sourcetype))
+| stats sum(count) as count max(eval(if(status="active",1,0))) as expected by host sourcetype
+| where expected=1 AND isnull(count)
 
 ------------------------------------------------------------------------
 
@@ -12479,12 +12496,13 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Lists forwarders that send data but have not phoned home to a deployment server in 24 hours. Needs the deployment server's _internal logs in the search; the phone home address format is from memory and was not checked against documentation.
+BASIS: Lists forwarders that send data but have not phoned home to a deployment server in 24 hours. Forwarder connections and phone home requests are read in one search and matched on the forwarder's GUID, because a join subsearch stops at 60 seconds or 50,000 rows (join, Splunk Enterprise 10.6) and would then list forwarders that are managed. Needs the deployment server's _internal logs in the search. The GUID is read from the client ID at the end of the phone home address: the REST API reference shows that ID ending in the client name, which is the GUID unless clientName is set in deploymentclient.conf, so a client with its own clientName is listed. That phone home requests go to /services/broker/phonehome/ is from memory and was not checked against documentation.
 
-index=_internal source=*metrics.log group=tcpin_connections fwdType=uf earliest=-24h
-| stats latest(_time) as last_seen by hostname guid
-| join type=left guid [ search index=_internal sourcetype=splunkd_access "/services/broker/phonehome/" earliest=-24h | rex "phonehome/connection_\S+_(?<guid>[0-9A-Fa-f-]{36}) HTTP" | stats count as phonehomes by guid ]
-| where isnull(phonehomes)
+index=_internal ((source=*metrics.log group=tcpin_connections fwdType=uf) OR (sourcetype=splunkd_access "/services/broker/phonehome/")) earliest=-24h
+| rex "phonehome/connection_\S+_(?<phonehome_guid>[0-9A-Fa-f-]{36}) HTTP"
+| eval guid=upper(coalesce(phonehome_guid,guid))
+| stats count(eval(group="tcpin_connections")) as connection_samples count(phonehome_guid) as phonehomes latest(hostname) as hostname max(_time) as last_seen by guid
+| where connection_samples>0 AND phonehomes=0
 
 ------------------------------------------------------------------------
 
@@ -13359,10 +13377,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for VMware's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once.
+BASIS: Reads the Splunk Add-on for VMware's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. A time-out is not counted where the word is a setting, such as timeout=120.
 
 index=_internal source="*hydra*" earliest=-15m
-| stats count as log_events count(eval(match(_raw,"(?i)timed? ?out|connection (refused|reset)|could not connect|unable to (connect|reach)|\b50[23]\b"))) as connection_errors
+| stats count as log_events count(eval(match(_raw,"(?i)timed ?out|time-?out(?!\w*\s*[=:]\s*\d)|connection (refused|reset)|could not connect|unable to (connect|reach)|(?:status|code|error|occurred|response|http\S*)\W{1,4}50[23]\b|\b50[23]\W{1,4}(?:server error|bad gateway|service unavailable)"))) as connection_errors
 | where log_events=0 OR connection_errors>0
 
 ------------------------------------------------------------------------
@@ -13381,10 +13399,10 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Reads the Splunk Add-on for VMware's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. InvalidLogin and NoPermission are the faults the vSphere API returns for a bad or under-privileged account.
+BASIS: Reads the Splunk Add-on for VMware's own log files in _internal; the source pattern is the add-on's usual log file prefix and was not checked against its documentation. No log lines in the window also fails, so a wrong pattern shows at once. InvalidLogin and NoPermission are the faults the vSphere API returns for a bad or under-privileged account. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines.
 
 index=_internal source="*hydra*" earliest=-24h
-| stats count as log_events count(eval(match(_raw,"(?i)InvalidLogin|incorrect user name or password|NoPermission|\b401\b"))) as login_errors
+| stats count as log_events count(eval(match(_raw,"(?i)InvalidLogin|incorrect user name or password|NoPermission|(?:status|code|error|occurred|response|http\S*)\W{1,4}401\b|\b401\W{1,4}(?:client error|unauthori[sz]ed)"))) as login_errors
 | where log_events=0 OR login_errors>0
 
 ------------------------------------------------------------------------
@@ -13403,7 +13421,7 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Time since inventory data (vmware:inv sourcetypes) was last indexed.
+BASIS: Time since inventory data (vmware:inv sourcetypes) was last indexed. The sourcetype names are those of the Splunk Add-on for VMware; the Splunk Add-on for VMware Metrics may use others.
 
 | tstats count max(_indextime) as last_indexed where index=<index> sourcetype=vmware:inv:* earliest=-24h
 | eval minutes_idle=round((now()-last_indexed)/60,1)
@@ -13425,7 +13443,7 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Time since performance data (vmware:perf sourcetypes) was last indexed.
+BASIS: Time since performance data (vmware:perf sourcetypes) was last indexed. Fits the Splunk Add-on for VMware, which indexes performance data as events. The Splunk Add-on for VMware Metrics stores it as metrics (VMware Metrics, Splunk Supported Add-ons), which this search does not count: read its metrics index with mstats instead.
 
 | tstats count max(_indextime) as last_indexed where index=<index> sourcetype=vmware:perf:* earliest=-24h
 | eval minutes_idle=round((now()-last_indexed)/60,1)
@@ -13452,11 +13470,13 @@ LOOKBACK WINDOW: 24 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: A subscription's state is not in Splunk: uses the arrival of events from the ForwardedEvents log as the sign that it is active. Collect the output of wecutil gs with a scripted input to read the state itself.
+BASIS: A subscription's state is not in Splunk: uses the arrival, in the last 15 minutes by index time, of events from computers other than the collector as the sign that it is active. Forwarded events are found by the collector's host name and a Windows event log source, not by the ForwardedEvents source: the Splunk Add-on for Microsoft Windows is understood to rewrite that source to the original channel at index time, which is from memory and was not checked against documentation. If you rewrite host to the originating computer, mark the ForwardedEvents input with an indexed field and filter on that instead. Collect the output of wecutil gs with a scripted input to read the state itself.
 
-| tstats count max(_indextime) as last_indexed where index=<index> source="*WinEventLog:ForwardedEvents" earliest=-24h
-| eval minutes_idle=round((now()-last_indexed)/60,1)
-| where count=0 OR minutes_idle>15
+index=<index> host=<wec_collector_host> source="*WinEventLog:*" earliest=-24h _index_earliest=-15m
+| eval origin=lower(coalesce(ComputerName,Computer))
+| where NOT like(origin,lower("<wec_collector_host>")."%")
+| stats count as forwarded_events dc(origin) as computers
+| where forwarded_events=0
 
 ------------------------------------------------------------------------
 
@@ -13474,13 +13494,13 @@ LOOKBACK WINDOW: 25 hr
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Counts the computers that sent forwarded events in the last hour against the same hour yesterday. ComputerName or Computer is the originating computer, depending on how the events are rendered.
+BASIS: Counts the computers that sent forwarded events in the last hour against the same hour yesterday. ComputerName or Computer is the originating computer, depending on how the events are rendered. Events are found by the collector's host name and a Windows event log source, for the reason given in TC-WEC-001, so the collector itself is one of the computers in both counts. No forwarded events in either hour also fails, and so does an hour yesterday with no computers in it, which leaves nothing to compare with.
 
-index=<index> source="*WinEventLog:ForwardedEvents" ((earliest=-1h latest=now) OR (earliest=-25h latest=-24h))
-| eval origin=coalesce(ComputerName,Computer), window=if(_time>=relative_time(now(),"-1h"),"current","baseline")
-| stats dc(eval(if(window="current",origin,null()))) as current_hosts dc(eval(if(window="baseline",origin,null()))) as baseline_hosts
+index=<index> host=<wec_collector_host> source="*WinEventLog:*" ((earliest=-1h latest=now) OR (earliest=-25h latest=-24h))
+| eval origin=lower(coalesce(ComputerName,Computer)), window=if(_time>=relative_time(now(),"-1h"),"current","baseline")
+| stats count as events dc(eval(if(window="current",origin,null()))) as current_hosts dc(eval(if(window="baseline",origin,null()))) as baseline_hosts
 | eval change_pct=round(100*abs(current_hosts-baseline_hosts)/baseline_hosts,1)
-| where baseline_hosts=0 OR change_pct>10
+| where events=0 OR baseline_hosts=0 OR change_pct>10
 
 ------------------------------------------------------------------------
 
@@ -13498,12 +13518,14 @@ LOOKBACK WINDOW: 7 days
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Compares the last complete hour with the hourly average of the seven days before it. No events in those seven days to compare with also fails.
+BASIS: Compares the last complete hour with the average for the same hour of the day over the seven days before it, counting only the days that have events at that hour, so a daily cycle or a source less than a week old does not fail by itself. A weekend that is quieter than the weekdays still shows as a deviation. No events at that hour on an earlier day to compare with also fails, which includes a source's first day. Events are found by the collector's host name and a Windows event log source, for the reason given in TC-WEC-001; the collector's own events are counted with them.
 
-| tstats count where index=<index> source="*WinEventLog:ForwardedEvents" earliest=-7d@h latest=@h by _time span=1h
-| stats sum(eval(if(_time>=relative_time(now(),"-1h@h"),count,0))) as current sum(eval(if(_time<relative_time(now(),"-1h@h"),count,0))) as prior
-| eval baseline=prior/167, deviation_pct=round(100*abs(current-baseline)/baseline,1)
-| where isnull(baseline) OR baseline=0 OR deviation_pct > <tolerance_pct>
+| tstats count where index=<index> host=<wec_collector_host> source="*WinEventLog:*" earliest=-170h by _time span=1h
+| eval hours_back=floor((now()-_time)/3600)
+| where hours_back%24=1
+| stats count as hours_compared sum(eval(if(hours_back=1,count,0))) as current sum(eval(if(hours_back>1,count,0))) as prior count(eval(hours_back>1)) as prior_days
+| eval baseline=prior/prior_days, deviation_pct=round(100*abs(current-baseline)/baseline,1)
+| where isnull(baseline) OR deviation_pct > <tolerance_pct>
 
 ------------------------------------------------------------------------
 
@@ -13521,10 +13543,10 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Needs the event forwarding, event collector and WinRM operational logs collected. 0x80070005 is access denied and 0x80090322 is the Kerberos wrong-target-name error.
+BASIS: Needs the event forwarding, event collector and WinRM operational logs collected. 0x80070005 is access denied and 0x80090322 is the Kerberos wrong-target-name error. A status code is counted only next to a word such as status, code, error or HTTP, or just before its reason phrase, because the bare number also turns up in the timestamps, process IDs and line numbers of log lines. Kerberos is counted only near a word such as error, failed or denied, because a collector's WinRM log is understood to record successful Kerberos logons too.
 
 index=<index> (source="*Microsoft-Windows-Forwarding/Operational" OR source="*Microsoft-Windows-EventCollector/Operational" OR source="*Microsoft-Windows-WinRM/Operational") earliest=-15m
-| stats count(eval(match(_raw,"(?i)kerberos|access is denied|0x80090322|0x80070005|\b401\b|logon failure"))) as auth_errors
+| stats count(eval(match(_raw,"(?i)kerberos[^.]{0,120}(?:fail|error|denied|unknown|cannot|unable)|(?:fail|error|denied|cannot|unable)[^.]{0,120}kerberos|access is denied|0x80090322|0x80070005|(?:status|code|error|occurred|response|http\S*)\W{1,4}401\b|\b401\W{1,4}(?:client error|unauthori[sz]ed)|logon failure"))) as auth_errors
 | where auth_errors>=5
 
 ------------------------------------------------------------------------
@@ -13548,10 +13570,11 @@ LOOKBACK WINDOW: 15 min
 THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Takes connections to the receiving port recorded in the receiver's metrics.log as the sign that the feed is connected; that raw TCP connections are recorded there was not checked against documentation. Applies when Splunk itself receives the feed on a TCP input.
+BASIS: Takes connections to the receiving port recorded in the receiver's metrics.log as the sign that the feed is connected; that raw TCP connections are recorded there was not checked against documentation. Applies when Splunk itself receives the feed on a TCP input. Set <receiver_host> to one receiver and run it for each, so that a receiver that has lost the feed is not hidden by one that still has it.
 
-index=_internal source=*metrics.log group=tcpin_connections destPort=<lss_port> earliest=-15m
+index=_internal source=*metrics.log host=<receiver_host> group=tcpin_connections destPort=<lss_port> earliest=-15m
 | stats count as connection_samples dc(sourceIp) as senders
+| eval host="<receiver_host>"
 | where connection_samples=0
 
 ------------------------------------------------------------------------
@@ -13575,7 +13598,7 @@ BASIS: Age of the newest event, by event time.
 
 | tstats count max(_time) as last_event where index=<index> sourcetype=<sourcetype> earliest=-24h
 | eval age_min=round((now()-last_event)/60,1)
-| where count=0 OR age_min>15
+| where count=0 OR age_min>=15
 
 ------------------------------------------------------------------------
 
@@ -13594,12 +13617,14 @@ THRESHOLDS: <derive from pass criteria and operational baseline>
 OWNER: <assign owner>
 SPL LIBRARY: Daily Ingestion Volume, Average/Peak EPS, and Average Event Size (disc-ingestion-volume-eps) — https://adamliq.github.io/Splunk-spl-library/#entry/disc-ingestion-volume-eps
 SPL PROVENANCE: GENERATED-TEMPLATE
-BASIS: Compares the last complete hour with the hourly average of the seven days before it. No events in those seven days to compare with also fails.
+BASIS: Compares the last complete hour with the average for the same hour of the day over the seven days before it, counting only the days that have events at that hour, so a daily cycle or a source less than a week old does not fail by itself. A weekend that is quieter than the weekdays still shows as a deviation. No events at that hour on an earlier day to compare with also fails, which includes a source's first day.
 
-| tstats count where index=<index> sourcetype=<sourcetype> earliest=-7d@h latest=@h by _time span=1h
-| stats sum(eval(if(_time>=relative_time(now(),"-1h@h"),count,0))) as current sum(eval(if(_time<relative_time(now(),"-1h@h"),count,0))) as prior
-| eval baseline=prior/167, deviation_pct=round(100*abs(current-baseline)/baseline,1)
-| where isnull(baseline) OR baseline=0 OR deviation_pct>30
+| tstats count where index=<index> sourcetype=<sourcetype> earliest=-170h by _time span=1h
+| eval hours_back=floor((now()-_time)/3600)
+| where hours_back%24=1
+| stats count as hours_compared sum(eval(if(hours_back=1,count,0))) as current sum(eval(if(hours_back>1,count,0))) as prior count(eval(hours_back>1)) as prior_days
+| eval baseline=prior/prior_days, deviation_pct=round(100*abs(current-baseline)/baseline,1)
+| where isnull(baseline) OR deviation_pct>30
 
 ------------------------------------------------------------------------
 
